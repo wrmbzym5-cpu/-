@@ -48,6 +48,15 @@ jobs:
           }
           EOF
 
+      - name: 检查网页有没有进包
+        run: |
+          echo "===== www ====="
+          ls -la www
+          echo "===== assets/public ====="
+          ls -la android/app/src/main/assets/public
+          echo "===== index.html 开头 ====="
+          head -c 300 android/app/src/main/assets/public/index.html
+
       - name: 打包 APK
         working-directory: android
         run: |
