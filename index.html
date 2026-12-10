@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
-<title>专属聊天</title>
+<title>帝王聊天初代</title>
 <style>
   *{ box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
   html,body{ height:100%; margin:0; }
@@ -122,4 +122,1130 @@
     padding:14px; display:flex; flex-direction:column; gap:12px;
   }
   .item{
-    display:flex; align-items:center; gap:8px; p
+    display:flex; align-items:center; gap:8px; padding:12px; border-radius:12px;
+    background:rgba(255,255,255,.06); border:1px solid rgba(255,255,255,.10);
+  }
+  .item.on{ border-color:#8b5cf6; box-shadow:0 0 0 1px rgba(139,92,246,.6); }
+  .item .ic{
+    flex:none; width:38px; height:38px; border-radius:12px; display:grid; place-items:center;
+    font-size:19px; background:rgba(255,255,255,.08);
+  }
+  .item .info{ flex:1; min-width:0; }
+  .item .n{ font-size:15px; font-weight:600; }
+  .item .s{ font-size:12px; color:#a79bc6; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+
+  .conv-item{
+    display:flex; align-items:center; gap:8px; padding:12px; border-radius:12px;
+    background:rgba(255,255,255,.06); border:1px solid rgba(255,255,255,.10);
+  }
+  .conv-item:active{ background:rgba(255,255,255,.13); }
+  .conv-item .main{ flex:1; min-width:0; }
+  .conv-item .ct{ font-size:15px; font-weight:600; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .conv-item .cs{ font-size:12px; color:#a79bc6; margin-top:2px; }
+
+  .card{
+    padding:14px; border-radius:14px; display:flex; flex-direction:column; gap:10px;
+    background:rgba(255,255,255,.05); border:1px solid rgba(255,255,255,.10);
+  }
+  .card h2{ font-size:14px; margin:0; color:#cfc6e6; font-weight:600; }
+  .card input{ padding:11px 12px; font-size:14px; }
+  .card textarea{
+    padding:11px 12px; font-size:14px; line-height:1.6; resize:vertical; min-height:90px;
+  }
+  .row-btns{ display:flex; gap:8px; }
+  .primary{
+    padding:12px; font-family:inherit; font-size:15px; color:#fff;
+    background:#6d4ef0; border:0; border-radius:10px;
+  }
+  .ghost{
+    flex:none; padding:12px 16px; font-family:inherit; font-size:15px; color:#cfc6e6;
+    background:rgba(255,255,255,.08); border:1px solid rgba(255,255,255,.12); border-radius:10px;
+  }
+  .presets{ display:flex; gap:8px; flex-wrap:wrap; }
+  .presets button{
+    font-family:inherit; font-size:12px; padding:7px 10px; border-radius:8px;
+    color:#cfc6e6; background:rgba(255,255,255,.08); border:1px solid rgba(255,255,255,.12);
+  }
+  .hint{ font-size:12px; color:#8d83a8; line-height:1.6; word-break:break-all; }
+
+  #view-hello .content{ flex:1; display:grid; place-items:center; color:#8d83a8; font-size:14px; }
+</style>
+</head>
+<body>
+
+<!-- ================= 首页 ================= -->
+<div class="view" id="view-home">
+  <h1>首页</h1>
+  <button class="btn-big" data-go="convs">对话</button>
+  <button class="btn-big" data-go="chars">角色卡</button>
+  <button class="btn-big" data-go="models">创建 AI</button>
+  <button class="btn-big" data-go="hello">你好</button>
+</div>
+
+<!-- ================= 对话列表 ================= -->
+<div class="view hidden" id="view-convs">
+  <div class="bar">
+    <button class="back" data-go="home">←</button>
+    <div class="title">
+      <div class="t1">我的对话</div>
+      <div class="t2" id="convCount"></div>
+    </div>
+    <button class="mini" id="btnNewConv">＋ 新对话</button>
+  </div>
+
+  <div class="scroll">
+    <div id="convList" style="display:flex;flex-direction:column;gap:10px;"></div>
+
+    <div class="card hidden" id="aiPick">
+      <h2>用哪个 AI 开新对话？</h2>
+      <div id="aiPickList" style="display:flex;flex-direction:column;gap:8px;"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ================= 聊天 ================= -->
+<div class="view hidden" id="view-chat">
+  <div class="bar">
+    <button class="back" data-go="convs">←</button>
+    <div class="title">
+      <div class="t1" id="chatTitle">对话</div>
+      <div class="t2" id="chatSub"></div>
+    </div>
+    <button class="mini" id="btnChar">🎭 角色</button>
+  </div>
+
+  <div class="meta">
+    <span id="balanceText">余额：—</span>
+    <span class="grow"></span>
+    <span id="usageText"></span>
+    <button class="mini" id="btnBalance">刷新余额</button>
+  </div>
+
+  <div class="chat-list" id="chatList"></div>
+
+  <div class="composer">
+    <textarea id="msgInput" rows="1" placeholder="输入消息…"></textarea>
+    <button id="sendBtn" disabled>发送</button>
+  </div>
+
+  <!-- 角色卡选择面板 -->
+  <div class="sheet hidden" id="charSheet">
+    <div class="sh-title">这个对话用哪张角色卡？（可以随时关掉）</div>
+    <div id="charSheetList" style="display:flex;flex-direction:column;gap:8px;"></div>
+    <button id="charSheetClose">取消</button>
+  </div>
+</div>
+
+<!-- ================= 角色卡 ================= -->
+<div class="view hidden" id="view-chars">
+  <div class="bar">
+    <button class="back" data-go="home">← 返回</button>
+    <div class="title"><div class="t1">角色卡</div><div class="t2" id="charCount"></div></div>
+  </div>
+
+  <div class="scroll">
+    <div id="charList" style="display:flex;flex-direction:column;gap:10px;"></div>
+
+    <div class="card">
+      <h2 id="charFormTitle">新建角色卡</h2>
+      <input id="chIcon" placeholder="头像：一个 emoji，例如 🌙（可不填）" />
+      <input id="chName" placeholder="名字，例如 小夜" />
+      <textarea id="chPersona" placeholder="人设 / 设定（这是最关键的一栏）&#10;例如：你是小夜，19 岁，住在海边的小镇上……&#10;说话简短、有点懒散，喜欢在深夜聊天。"></textarea>
+      <textarea id="chGreeting" style="min-height:64px;" placeholder="开场白（新对话时她说的第一句话，可不填）"></textarea>
+      <div class="row-btns">
+        <button class="primary" id="chSave" style="flex:1;">保存</button>
+        <button class="ghost" id="chReset">清空</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>导入角色卡</h2>
+      <div class="hint">把角色卡的 JSON 粘到下面（支持 SillyTavern 的 v1 / v2 格式）。</div>
+      <textarea id="importJson" style="min-height:100px;" placeholder='{"name":"小夜","description":"...","first_mes":"..."}'></textarea>
+      <button class="primary" id="btnImport">导入</button>
+      <div class="hint" id="importHint"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ================= 创建 AI ================= -->
+<div class="view hidden" id="view-models">
+  <div class="bar">
+    <button class="back" data-go="home">← 返回</button>
+    <div class="title"><div class="t1">我的 AI</div></div>
+  </div>
+
+  <div class="scroll">
+    <div id="aiList" style="display:flex;flex-direction:column;gap:10px;"></div>
+
+    <div class="card">
+      <h2 id="formTitle">新建 AI</h2>
+
+      <div class="presets">
+        <button data-preset="sf">一键填硅基流动</button>
+        <button data-preset="ds">一键填 DeepSeek</button>
+      </div>
+
+      <button class="mini" id="btnModels">查询这个 Key 能用哪些模型</button>
+      <div class="hint" id="modelListHint"></div>
+
+      <input id="aiName"  placeholder="名字（随便起）" />
+      <input id="aiBase"  placeholder="Base URL" autocapitalize="off" autocorrect="off" spellcheck="false" />
+      <input id="aiKey"   placeholder="API Key（sk-...）" autocapitalize="off" autocorrect="off" spellcheck="false" />
+      <input id="aiModel" placeholder="模型名" autocapitalize="off" autocorrect="off" spellcheck="false" />
+
+      <div class="row-btns">
+        <button class="primary" id="aiSave" style="flex:1;">保存</button>
+        <button class="ghost" id="aiReset">清空</button>
+      </div>
+
+      <div class="hint">
+        这些信息只存在这台手机本地，不会上传到任何服务器。<br>
+        余额显示目前支持硅基流动和 DeepSeek。
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ================= 你好 ================= -->
+<div class="view hidden" id="view-hello">
+  <div class="bar">
+    <button class="back" data-go="home">← 返回</button>
+    <div class="title"><div class="t1">你好</div></div>
+  </div>
+  <div class="content">（这个页面还没做，先留着）</div>
+</div>
+
+<script>
+/* ==================================================================
+   0. 本地存储
+   ================================================================== */
+var STORE = {
+  get: function(key, def){
+    try{ var s = localStorage.getItem(key); return s === null ? def : JSON.parse(s); }
+    catch(e){ return def; }
+  },
+  set: function(key, val){
+    try{ localStorage.setItem(key, JSON.stringify(val)); }
+    catch(e){ console.warn('本地存储写不进去了', e); }
+  }
+};
+
+/* ==================================================================
+   1. 数据
+   AIS   : [{id,name,baseUrl,apiKey,model}]
+   CHARS : [{id,icon,name,persona,greeting}]
+   CONVS : [{id,aiId,charId,charOn,title,createdAt,updatedAt,messages:[...]}]
+   ================================================================== */
+var AIS   = STORE.get('ais', []);
+var CHARS = STORE.get('chars', []);
+var CUR_AI = STORE.get('currentAiId', '');
+var CONVS  = STORE.get('convs', null);
+var CUR_CONV = STORE.get('currentConvId', '');
+var busy = false;
+
+/* 老版本迁移：msgs → convs */
+if (!CONVS){
+  CONVS = [];
+  var oldMsgs = STORE.get('msgs', {});
+  for (var oldAiId in oldMsgs){
+    var arr = oldMsgs[oldAiId];
+    if (arr && arr.length){
+      var firstUser = '';
+      for (var k = 0; k < arr.length; k++){
+        if (arr[k].role === 'user'){ firstUser = arr[k].content || ''; break; }
+      }
+      var now0 = Date.now();
+      CONVS.push({
+        id: 'cv_' + now0 + '_' + oldAiId,
+        aiId: oldAiId,
+        charId: '', charOn: false,
+        title: firstUser ? firstUser.slice(0, 16) : '旧对话',
+        createdAt: now0, updatedAt: now0,
+        messages: arr
+      });
+    }
+  }
+  STORE.set('convs', CONVS);
+}
+
+function saveAis(){ STORE.set('ais', AIS); }
+function saveChars(){ STORE.set('chars', CHARS); }
+function saveConvs(){ STORE.set('convs', CONVS); }
+
+function aiById(id){
+  for (var i = 0; i < AIS.length; i++) if (AIS[i].id === id) return AIS[i];
+  return null;
+}
+function charById(id){
+  for (var i = 0; i < CHARS.length; i++) if (CHARS[i].id === id) return CHARS[i];
+  return null;
+}
+function convById(id){
+  for (var i = 0; i < CONVS.length; i++) if (CONVS[i].id === id) return CONVS[i];
+  return null;
+}
+function currentConv(){ return convById(CUR_CONV); }
+
+/* ==================================================================
+   2. 页面切换
+   ================================================================== */
+var views = {
+  home:   document.getElementById('view-home'),
+  convs:  document.getElementById('view-convs'),
+  chat:   document.getElementById('view-chat'),
+  chars:  document.getElementById('view-chars'),
+  models: document.getElementById('view-models'),
+  hello:  document.getElementById('view-hello')
+};
+
+function goto(name){
+  for (var k in views){ if (views[k]) views[k].classList.add('hidden'); }
+  if (views[name]) views[name].classList.remove('hidden');
+
+  if (name === 'convs')  renderConvList();
+  if (name === 'chars')  renderCharList();
+  if (name === 'models') renderAiList();
+  if (name === 'chat')   openChat();
+}
+
+var gotoBtns = document.querySelectorAll('[data-go]');
+for (var i = 0; i < gotoBtns.length; i++){
+  gotoBtns[i].addEventListener('click', function(){
+    goto(this.getAttribute('data-go'));
+  });
+}
+
+/* ==================================================================
+   3. 会话列表
+   ================================================================== */
+var convList   = document.getElementById('convList');
+var convCount  = document.getElementById('convCount');
+var aiPick     = document.getElementById('aiPick');
+var aiPickList = document.getElementById('aiPickList');
+
+function timeText(t){
+  var d = Date.now() - t;
+  if (d < 60000) return '刚刚';
+  if (d < 3600000) return Math.floor(d / 60000) + ' 分钟前';
+  if (d < 86400000) return Math.floor(d / 3600000) + ' 小时前';
+  var dt = new Date(t);
+  return (dt.getMonth() + 1) + '/' + dt.getDate();
+}
+
+function renderConvList(){
+  aiPick.classList.add('hidden');
+  convList.innerHTML = '';
+
+  var list = CONVS.slice().sort(function(a, b){ return b.updatedAt - a.updatedAt; });
+  convCount.textContent = list.length ? ('共 ' + list.length + ' 个对话') : '还没有对话';
+
+  if (!list.length){
+    var t = document.createElement('div');
+    t.className = 'tip';
+    t.textContent = '点右上角「＋ 新对话」开始吧';
+    convList.appendChild(t);
+    return;
+  }
+
+  list.forEach(function(conv){
+    var ai = aiById(conv.aiId);
+    var ch = conv.charOn ? charById(conv.charId) : null;
+
+    var box = document.createElement('div');
+    box.className = 'conv-item';
+
+    var main = document.createElement('div');
+    main.className = 'main';
+
+    var ct = document.createElement('div');
+    ct.className = 'ct';
+    ct.textContent = conv.title || '新对话';
+
+    var cs = document.createElement('div');
+    cs.className = 'cs';
+    cs.textContent = (ai ? (ai.name || 'AI') : 'AI 已删除') +
+                     ' · ' + conv.messages.length + ' 条 · ' + timeText(conv.updatedAt) +
+                     (ch ? ' · 🎭 ' + (ch.name || '角色') : '');
+
+    main.appendChild(ct); main.appendChild(cs);
+
+    var delBtn = document.createElement('button');
+    delBtn.className = 'mini';
+    delBtn.textContent = '删';
+    delBtn.addEventListener('click', function(e){
+      e.stopPropagation();
+      if (!confirm('删除对话「' + (conv.title || '新对话') + '」？删了找不回来哦。')) return;
+      CONVS = CONVS.filter(function(c){ return c.id !== conv.id; });
+      if (CUR_CONV === conv.id){ CUR_CONV = ''; STORE.set('currentConvId', ''); }
+      saveConvs();
+      renderConvList();
+    });
+
+    box.addEventListener('click', function(){
+      CUR_CONV = conv.id;
+      STORE.set('currentConvId', CUR_CONV);
+      goto('chat');
+    });
+
+    box.appendChild(main);
+    box.appendChild(delBtn);
+    convList.appendChild(box);
+  });
+}
+
+document.getElementById('btnNewConv').addEventListener('click', function(){
+  if (!AIS.length){
+    alert('先去「创建 AI」里填好 API 信息');
+    goto('models');
+    return;
+  }
+  if (AIS.length === 1){ createConv(AIS[0].id); return; }
+
+  aiPickList.innerHTML = '';
+  AIS.forEach(function(ai){
+    var b = document.createElement('button');
+    b.className = 'primary';
+    b.style.width = '100%';
+    b.textContent = (ai.name || '未命名') + ' · ' + ai.model;
+    b.addEventListener('click', function(){ createConv(ai.id); });
+    aiPickList.appendChild(b);
+  });
+  aiPick.classList.remove('hidden');
+});
+
+function createConv(aiId){
+  var now = Date.now();
+  var conv = {
+    id: 'cv_' + now,
+    aiId: aiId,
+    charId: '', charOn: false,
+    title: '新对话',
+    createdAt: now, updatedAt: now,
+    messages: []
+  };
+
+  /* 只有一张角色卡时自动挂上，省一步操作 */
+  if (CHARS.length === 1) attachCharTo(conv, CHARS[0].id);
+
+  CONVS.unshift(conv);
+  CUR_CONV = conv.id;
+  saveConvs();
+  STORE.set('currentConvId', CUR_CONV);
+  goto('chat');
+}
+
+/* 给会话挂角色卡（空会话会插入开场白） */
+function attachCharTo(conv, charId){
+  var ch = charId ? charById(charId) : null;
+  conv.charId = ch ? ch.id : '';
+  conv.charOn = !!ch;
+
+  if (ch && ch.greeting && conv.messages.length === 0){
+    conv.messages.push({ role: 'assistant', content: ch.greeting });
+  }
+  return conv;
+}
+
+/* ==================================================================
+   4. 聊天页
+   ================================================================== */
+var chatList    = document.getElementById('chatList');
+var msgInput    = document.getElementById('msgInput');
+var sendBtn     = document.getElementById('sendBtn');
+var chatTitle   = document.getElementById('chatTitle');
+var chatSub     = document.getElementById('chatSub');
+var balanceText = document.getElementById('balanceText');
+var usageText   = document.getElementById('usageText');
+var charSheet   = document.getElementById('charSheet');
+var charSheetList = document.getElementById('charSheetList');
+
+function openChat(){
+  var conv = currentConv();
+  if (!conv){
+    CUR_CONV = '';
+    STORE.set('currentConvId', '');
+    goto('convs');
+    return;
+  }
+  refreshChatHeader();
+  renderMessages();
+  loadBalance();
+}
+
+function refreshChatHeader(){
+  var conv = currentConv();
+  if (!conv) return;
+  var ai = aiById(conv.aiId);
+  var ch = conv.charOn ? charById(conv.charId) : null;
+
+  chatTitle.textContent = conv.title || '对话';
+  chatSub.textContent = (ai ? (ai.name || 'AI') : 'AI 已删除') +
+                        (ch ? ' · 🎭 ' + (ch.name || '角色') : ' · 无角色卡');
+}
+
+/* ---------- 渲染消息（带编辑 / 重新生成）---------- */
+function renderMessages(){
+  var conv = currentConv();
+  var list = conv ? conv.messages : [];
+
+  chatList.innerHTML = '';
+
+  if (!list.length){
+    var t = document.createElement('div');
+    t.className = 'tip';
+    t.textContent = '还没有消息，说点什么吧～';
+    chatList.appendChild(t);
+    return;
+  }
+
+  list.forEach(function(m, idx){
+    var cls = 'msg ';
+    if (m.role === 'user') cls += 'me';
+    else if (m.isError)    cls += 'err';
+    else                   cls += 'ai';
+
+    var div = document.createElement('div');
+    div.className = cls;
+    div.textContent = m.content;
+    chatList.appendChild(div);
+
+    if (m.usage){
+      var u = document.createElement('div');
+      u.className = 'usage';
+      u.textContent = '↑' + m.usage.prompt_tokens +
+                      ' ↓' + m.usage.completion_tokens +
+                      ' · 共 ' + m.usage.total_tokens + ' tokens';
+      chatList.appendChild(u);
+    }
+
+    if (!m.isError){
+      var acts = document.createElement('div');
+      acts.className = 'acts' + (m.role === 'user' ? ' right' : '');
+      if (m.role === 'user'){
+        acts.appendChild(makeAct('✎ 编辑', idx, 'edit'));
+      } else {
+        acts.appendChild(makeAct('↻ 重新生成', idx, 'regen'));
+      }
+      chatList.appendChild(acts);
+    }
+  });
+
+  scrollChatToBottom();
+}
+
+function makeAct(label, idx, act){
+  var b = document.createElement('button');
+  b.className = 'act';
+  b.textContent = label;
+  b.setAttribute('data-idx', idx);
+  b.setAttribute('data-act', act);
+  return b;
+}
+
+chatList.addEventListener('click', function(e){
+  var t = e.target;
+  if (!t.classList || !t.classList.contains('act')) return;
+
+  var idx = parseInt(t.getAttribute('data-idx'), 10);
+  var act = t.getAttribute('data-act');
+  var conv = currentConv();
+  if (!conv || isNaN(idx)) return;
+
+  if (act === 'edit'){
+    var m = conv.messages[idx];
+    if (!m || m.role !== 'user') return;
+    msgInput.value = m.content;
+    msgInput.style.height = Math.min(msgInput.scrollHeight, 110) + 'px';
+    sendBtn.disabled = false;
+    /* 截断这条以及它后面的所有消息，改完再发 */
+    conv.messages = conv.messages.slice(0, idx);
+    conv.updatedAt = Date.now();
+    saveConvs();
+    renderMessages();
+    msgInput.focus();
+  }
+
+  if (act === 'regen'){
+    var msg = conv.messages[idx];
+    if (!msg || msg.role !== 'assistant') return;
+    /* 删掉这条 AI 回复（以及它后面的），重新生成 */
+    conv.messages = conv.messages.slice(0, idx);
+    conv.updatedAt = Date.now();
+    saveConvs();
+    renderMessages();
+    askAI(conv);
+  }
+});
+
+function scrollChatToBottom(){
+  chatList.scrollTop = chatList.scrollHeight;
+}
+
+/* ---------- 角色卡选择面板 ---------- */
+document.getElementById('btnChar').addEventListener('click', function(){
+  var conv = currentConv();
+  if (!conv) return;
+  charSheet.classList.remove('hidden');
+  charSheetList.innerHTML = '';
+
+  var none = document.createElement('button');
+  none.textContent = '🚫 不使用角色卡（关闭）';
+  if (!conv.charOn) none.className = 'on';
+  none.addEventListener('click', function(){
+    conv.charOn = false;
+    conv.charId = '';
+    saveConvs();
+    charSheet.classList.add('hidden');
+    refreshChatHeader();
+  });
+  charSheetList.appendChild(none);
+
+  CHARS.forEach(function(ch){
+    var b = document.createElement('button');
+    b.textContent = (ch.icon || '🎭') + ' ' + (ch.name || '未命名');
+    if (conv.charOn && conv.charId === ch.id) b.className = 'on';
+    b.addEventListener('click', function(){
+      conv.charOn = true;
+      conv.charId = ch.id;
+      /* 空会话且卡有开场白 → 插入开场白 */
+      if (ch.greeting && conv.messages.length === 0){
+        conv.messages.push({ role: 'assistant', content: ch.greeting });
+      }
+      saveConvs();
+      charSheet.classList.add('hidden');
+      refreshChatHeader();
+      renderMessages();
+    });
+    charSheetList.appendChild(b);
+  });
+
+  if (!CHARS.length){
+    var tip = document.createElement('div');
+    tip.className = 'hint';
+    tip.textContent = '还没有角色卡，去首页「角色卡」里建一张吧。';
+    charSheetList.appendChild(tip);
+  }
+});
+
+document.getElementById('charSheetClose').addEventListener('click', function(){
+  charSheet.classList.add('hidden');
+});
+
+/* ---------- 系统提示词 ---------- */
+function systemPromptOf(conv){
+  if (!conv || !conv.charOn) return '';
+  var ch = charById(conv.charId);
+  if (!ch) return '';
+
+  var s = '你现在扮演「' + (ch.name || '角色') + '」。\n';
+  if (ch.persona) s += ch.persona + '\n';
+  s += '请始终保持这个身份、语气和口吻，不要跳出角色，不要提到自己是 AI 或语言模型。';
+  return s;
+}
+
+/* ---------- URL 工具 ---------- */
+function apiBase(baseUrl){
+  var b = String(baseUrl || '').trim().replace(/\/+$/, '');
+  if (/\/v\d+$/.test(b)) return b;
+  return b + '/v1';
+}
+function chatUrl(baseUrl){ return apiBase(baseUrl) + '/chat/completions'; }
+
+/* ---------- 核心：请求 AI（流式）---------- */
+async function askAI(conv){
+  if (busy) return;
+
+  var ai = aiById(conv.aiId);
+  if (!ai){ alert('这个对话绑定的 AI 已被删除'); return; }
+
+  var sys = systemPromptOf(conv);
+  var history = [];
+  if (sys) history.push({ role: 'system', content: sys });
+
+  conv.messages.forEach(function(m){
+    if (m.isError || !m.content) return;
+    history.push({ role: m.role, content: m.content });
+  });
+
+  if (!history.length || history[history.length - 1].role !== 'user') return;
+
+  busy = true;
+  sendBtn.disabled = true;
+  usageText.textContent = '连接中…';
+
+  var bubble = document.createElement('div');
+  bubble.className = 'msg ai';
+  chatList.appendChild(bubble);
+  chatList.scrollTop = chatList.scrollHeight;
+
+  var full = '', reasoning = '', usage = null;
+
+  try{
+    var res = await fetch(chatUrl(ai.baseUrl), {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': 'Bearer ' + ai.apiKey
+      },
+      body: JSON.stringify({
+        model: ai.model,
+        messages: history,
+        stream: true,
+        stream_options: { include_usage: true }
+      })
+    });
+
+    if (!res.ok){
+      var errText = await res.text();
+      throw new Error('HTTP ' + res.status + ' — ' + errText.slice(0, 300));
+    }
+    if (!res.body || !res.body.getReader){
+      throw new Error('这个环境不支持流式读取');
+    }
+
+    var reader = res.body.getReader();
+    var decoder = new TextDecoder('utf-8');
+    var buffer = '';
+
+    while (true){
+      var step = await reader.read();
+      if (step.done) break;
+
+      buffer += decoder.decode(step.value, { stream: true });
+      var lines = buffer.split('\n');
+      buffer = lines.pop();
+
+      for (var i = 0; i < lines.length; i++){
+        var line = lines[i].trim();
+        if (line.indexOf('data:') !== 0) continue;
+        var payload = line.slice(5).trim();
+        if (!payload || payload === '[DONE]') continue;
+
+        var chunk;
+        try{ chunk = JSON.parse(payload); }catch(e){ continue; }
+
+        if (chunk.usage) usage = chunk.usage;
+
+        var choice = chunk.choices && chunk.choices[0];
+        var delta = choice && choice.delta;
+        if (!delta) continue;
+
+        if (delta.reasoning_content){
+          reasoning += delta.reasoning_content;
+          usageText.textContent = '💭 思考中…';
+        }
+        if (delta.content){
+          full += delta.content;
+          bubble.textContent = full;
+          chatList.scrollTop = chatList.scrollHeight;
+        }
+      }
+    }
+
+    if (!full && reasoning) full = reasoning;
+
+    conv.messages.push({
+      role: 'assistant',
+      content: full || '（空回复）',
+      usage: usage
+    });
+    conv.updatedAt = Date.now();
+    saveConvs();
+
+    usageText.textContent = usage
+      ? ('本轮 ↑' + usage.prompt_tokens + ' ↓' + usage.completion_tokens + ' 共 ' + usage.total_tokens)
+      : '';
+
+  }catch(err){
+    conv.messages.push({
+      role: 'assistant',
+      content: '❌ 请求失败：' + err.message,
+      isError: true
+    });
+    conv.updatedAt = Date.now();
+    saveConvs();
+    usageText.textContent = '请求失败';
+  }finally{
+    busy = false;
+    renderMessages();
+    sendBtn.disabled = !msgInput.value.trim();
+  }
+}
+
+/* ---------- 发送 ---------- */
+async function sendMessage(){
+  var conv = currentConv();
+  if (!conv){ alert('先新建一个对话'); goto('convs'); return; }
+  if (busy) return;
+
+  var text = msgInput.value.trim();
+  if (!text) return;
+
+  conv.messages.push({ role: 'user', content: text });
+  if (!conv.title || conv.title === '新对话') conv.title = text.slice(0, 16);
+  conv.updatedAt = Date.now();
+  saveConvs();
+
+  msgInput.value = '';
+  msgInput.style.height = 'auto';
+  sendBtn.disabled = true;
+  refreshChatHeader();
+  renderMessages();
+
+  await askAI(conv);
+}
+
+sendBtn.addEventListener('click', sendMessage);
+
+msgInput.addEventListener('keydown', function(e){
+  if (e.key === 'Enter' && !e.shiftKey){
+    e.preventDefault();
+    sendMessage();
+  }
+});
+
+msgInput.addEventListener('input', function(){
+  msgInput.style.height = 'auto';
+  msgInput.style.height = Math.min(msgInput.scrollHeight, 110) + 'px';
+  sendBtn.disabled = !msgInput.value.trim();
+});
+
+/* ==================================================================
+   5. 角色卡页面
+   ================================================================== */
+var charList      = document.getElementById('charList');
+var charCount     = document.getElementById('charCount');
+var charFormTitle = document.getElementById('charFormTitle');
+var chIcon        = document.getElementById('chIcon');
+var chName        = document.getElementById('chName');
+var chPersona     = document.getElementById('chPersona');
+var chGreeting    = document.getElementById('chGreeting');
+var editingCharId = null;
+
+function renderCharList(){
+  charList.innerHTML = '';
+  charCount.textContent = CHARS.length ? ('共 ' + CHARS.length + ' 张') : '还没有角色卡';
+
+  if (!CHARS.length){
+    var t = document.createElement('div');
+    t.className = 'tip';
+    t.textContent = '在下面新建第一张角色卡吧';
+    charList.appendChild(t);
+    return;
+  }
+
+  CHARS.forEach(function(ch){
+    var box = document.createElement('div');
+    box.className = 'item';
+
+    var ic = document.createElement('div');
+    ic.className = 'ic';
+    ic.textContent = ch.icon || '🎭';
+
+    var info = document.createElement('div');
+    info.className = 'info';
+    var n = document.createElement('div'); n.className = 'n'; n.textContent = ch.name || '未命名';
+    var s = document.createElement('div'); s.className = 's';
+    s.textContent = (ch.persona || '').replace(/\s+/g, ' ').slice(0, 30) || '（没有人设）';
+    info.appendChild(n); info.appendChild(s);
+
+    var editBtn = document.createElement('button');
+    editBtn.className = 'mini';
+    editBtn.textContent = '编辑';
+    editBtn.addEventListener('click', function(){
+      editingCharId = ch.id;
+      chIcon.value = ch.icon || '';
+      chName.value = ch.name || '';
+      chPersona.value = ch.persona || '';
+      chGreeting.value = ch.greeting || '';
+      charFormTitle.textContent = '编辑：' + (ch.name || '未命名');
+      window.scrollTo(0, 0);
+    });
+
+    var delBtn = document.createElement('button');
+    delBtn.className = 'mini';
+    delBtn.textContent = '删';
+    delBtn.addEventListener('click', function(){
+      if (!confirm('删除角色卡「' + (ch.name || '未命名') + '」？')) return;
+      CHARS = CHARS.filter(function(x){ return x.id !== ch.id; });
+      CONVS.forEach(function(c){
+        if (c.charId === ch.id){ c.charOn = false; c.charId = ''; }
+      });
+      saveChars(); saveConvs();
+      editingCharId = null;
+      charFormTitle.textContent = '新建角色卡';
+      renderCharList();
+    });
+
+    box.appendChild(ic); box.appendChild(info);
+    box.appendChild(editBtn); box.appendChild(delBtn);
+    charList.appendChild(box);
+  });
+}
+
+document.getElementById('chSave').addEventListener('click', function(){
+  var name = chName.value.trim();
+  if (!name){ alert('至少给它起个名字吧'); return; }
+
+  var data = {
+    icon: chIcon.value.trim() || '🎭',
+    name: name,
+    persona: chPersona.value.trim(),
+    greeting: chGreeting.value.trim()
+  };
+
+  if (editingCharId){
+    CHARS.forEach(function(ch){
+      if (ch.id === editingCharId){
+        ch.icon = data.icon; ch.name = data.name;
+        ch.persona = data.persona; ch.greeting = data.greeting;
+      }
+    });
+  } else {
+    data.id = 'ch_' + Date.now();
+    CHARS.push(data);
+  }
+
+  saveChars();
+  editingCharId = null;
+  charFormTitle.textContent = '新建角色卡';
+  chIcon.value = ''; chName.value = ''; chPersona.value = ''; chGreeting.value = '';
+  renderCharList();
+  alert('角色卡已保存～');
+});
+
+document.getElementById('chReset').addEventListener('click', function(){
+  editingCharId = null;
+  charFormTitle.textContent = '新建角色卡';
+  chIcon.value = ''; chName.value = ''; chPersona.value = ''; chGreeting.value = '';
+});
+
+/* ---------- 导入 JSON 角色卡 ---------- */
+document.getElementById('btnImport').addEventListener('click', function(){
+  var box = document.getElementById('importJson');
+  var hint = document.getElementById('importHint');
+  var raw = box.value.trim();
+  if (!raw){ hint.textContent = '先粘贴 JSON'; return; }
+
+  var o;
+  try{ o = JSON.parse(raw); }
+  catch(e){ hint.textContent = 'JSON 格式不对：' + e.message; return; }
+
+  var d = o.data ? o.data : o;   /* 兼容 v2 卡 */
+
+  var parts = [];
+  if (d.description) parts.push(d.description);
+  if (d.personality) parts.push('性格：' + d.personality);
+  if (d.scenario)    parts.push('场景：' + d.scenario);
+  if (d.mes_example) parts.push('对话示例：\n' + d.mes_example);
+
+  var card = {
+    id: 'ch_' + Date.now(),
+    icon: d.icon || '🎭',
+    name: d.name || d.char_name || '导入的角色',
+    persona: parts.join('\n\n'),
+    greeting: d.first_mes || d.greeting || ''
+  };
+
+  if (!card.persona && !card.greeting){
+    hint.textContent = '没找到可用的字段（description / personality / first_mes）';
+    return;
+  }
+
+  CHARS.push(card);
+  saveChars();
+  box.value = '';
+  hint.textContent = '已导入：「' + card.name + '」';
+  renderCharList();
+});
+
+/* ==================================================================
+   6. 创建 AI
+   ================================================================== */
+var aiList    = document.getElementById('aiList');
+var fName     = document.getElementById('aiName');
+var fBase     = document.getElementById('aiBase');
+var fKey      = document.getElementById('aiKey');
+var fModel    = document.getElementById('aiModel');
+var formTitle = document.getElementById('formTitle');
+var editingId = null;
+
+function renderAiList(){
+  aiList.innerHTML = '';
+
+  if (!AIS.length){
+    var t = document.createElement('div');
+    t.className = 'tip';
+    t.textContent = '还没有 AI，在下面填一个吧。';
+    aiList.appendChild(t);
+    return;
+  }
+
+  AIS.forEach(function(ai){
+    var box = document.createElement('div');
+    box.className = 'item' + (ai.id === CUR_AI ? ' on' : '');
+
+    var info = document.createElement('div');
+    info.className = 'info';
+    var n = document.createElement('div'); n.className = 'n'; n.textContent = ai.name || '未命名';
+    var s = document.createElement('div'); s.className = 's'; s.textContent = ai.model + ' · ' + ai.baseUrl;
+    info.appendChild(n); info.appendChild(s);
+
+    var useBtn = document.createElement('button');
+    useBtn.className = 'mini';
+    useBtn.textContent = (ai.id === CUR_AI) ? '默认' : '设默认';
+    useBtn.addEventListener('click', function(){
+      CUR_AI = ai.id; STORE.set('currentAiId', CUR_AI); renderAiList();
+    });
+
+    var editBtn = document.createElement('button');
+    editBtn.className = 'mini';
+    editBtn.textContent = '编辑';
+    editBtn.addEventListener('click', function(){
+      editingId = ai.id;
+      fName.value = ai.name; fBase.value = ai.baseUrl;
+      fKey.value = ai.apiKey; fModel.value = ai.model;
+      formTitle.textContent = '编辑：' + (ai.name || '未命名');
+    });
+
+    var delBtn = document.createElement('button');
+    delBtn.className = 'mini';
+    delBtn.textContent = '删';
+    delBtn.addEventListener('click', function(){
+      if (!confirm('删除「' + (ai.name || '未命名') + '」？\n绑定它的对话会保留，但没法继续聊。')) return;
+      AIS = AIS.filter(function(x){ return x.id !== ai.id; });
+      if (CUR_AI === ai.id) CUR_AI = AIS.length ? AIS[0].id : '';
+      saveAis(); STORE.set('currentAiId', CUR_AI);
+      editingId = null; formTitle.textContent = '新建 AI';
+      renderAiList();
+    });
+
+    box.appendChild(info); box.appendChild(useBtn);
+    box.appendChild(editBtn); box.appendChild(delBtn);
+    aiList.appendChild(box);
+  });
+}
+
+document.getElementById('aiSave').addEventListener('click', function(){
+  var name = fName.value.trim() || '我的 AI';
+  var baseUrl = fBase.value.trim();
+  var apiKey = fKey.value.trim();
+  var model = fModel.value.trim();
+
+  if (!baseUrl || !apiKey || !model){
+    alert('Base URL、API Key、模型名 三个都要填哦');
+    return;
+  }
+
+  if (editingId){
+    AIS.forEach(function(ai){
+      if (ai.id === editingId){
+        ai.name = name; ai.baseUrl = baseUrl; ai.apiKey = apiKey; ai.model = model;
+      }
+    });
+  } else {
+    var id = 'ai_' + Date.now();
+    AIS.push({ id: id, name: name, baseUrl: baseUrl, apiKey: apiKey, model: model });
+    if (!CUR_AI) CUR_AI = id;
+  }
+
+  saveAis(); STORE.set('currentAiId', CUR_AI);
+  editingId = null; formTitle.textContent = '新建 AI';
+  fName.value = ''; fBase.value = ''; fKey.value = ''; fModel.value = '';
+  renderAiList();
+  alert('已保存～');
+});
+
+document.getElementById('aiReset').addEventListener('click', function(){
+  editingId = null; formTitle.textContent = '新建 AI';
+  fName.value = ''; fBase.value = ''; fKey.value = ''; fModel.value = '';
+});
+
+var presetBtns = document.querySelectorAll('[data-preset]');
+for (var p = 0; p < presetBtns.length; p++){
+  presetBtns[p].addEventListener('click', function(){
+    var kind = this.getAttribute('data-preset');
+    if (kind === 'sf'){
+      fBase.value = 'https://api.siliconflow.cn/v1';
+      fModel.value = 'Qwen/Qwen2.5-7B-Instruct';
+      if (!fName.value) fName.value = '硅基流动';
+    } else if (kind === 'ds'){
+      fBase.value = 'https://api.deepseek.com';
+      fModel.value = 'deepseek-chat';
+      if (!fName.value) fName.value = 'DeepSeek';
+    }
+  });
+}
+
+document.getElementById('btnModels').addEventListener('click', async function(){
+  var baseUrl = fBase.value.trim();
+  var apiKey = fKey.value.trim();
+  var hint = document.getElementById('modelListHint');
+
+  if (!baseUrl || !apiKey){ hint.textContent = '先填 Base URL 和 API Key'; return; }
+  hint.textContent = '查询中…';
+
+  try{
+    var res = await fetch(apiBase(baseUrl) + '/models', {
+      headers: { 'Authorization': 'Bearer ' + apiKey }
+    });
+    var raw = await res.text();
+    if (!res.ok) throw new Error('HTTP ' + res.status + ' ' + raw.slice(0, 150));
+
+    var json = JSON.parse(raw);
+    var arr = json.data || json.models || [];
+    if (!arr.length){ hint.textContent = '没返回列表：' + raw.slice(0, 200); return; }
+
+    var names = arr.map(function(m){ return m.id || m.name || m; });
+    hint.textContent = '可用模型（' + names.length + ' 个）：' + names.join('、');
+  }catch(e){
+    hint.textContent = '查询失败：' + e.message;
+  }
+});
+
+/* ==================================================================
+   7. 余额
+   ================================================================== */
+function balanceUrlOf(baseUrl){
+  var b = String(baseUrl || '').toLowerCase();
+  if (b.indexOf('siliconflow') >= 0) return apiBase(baseUrl) + '/user/info';
+  if (b.indexOf('deepseek') >= 0) return apiBase(baseUrl).replace(/\/v\d+$/, '') + '/user/balance';
+  return null;
+}
+function parseBalance(json){
+  if (json && json.data && json.data.totalBalance !== undefined) return '¥' + json.data.totalBalance;
+  if (json && json.balance_infos && json.balance_infos.length){
+    var b = json.balance_infos[0];
+    return (b.currency || '') + ' ' + (b.total_balance || b.granted_balance || '?');
+  }
+  return null;
+}
+async function loadBalance(){
+  var conv = currentConv();
+  var ai = conv ? aiById(conv.aiId) : null;
+  if (!ai){ balanceText.textContent = '余额：—'; return; }
+
+  var url = balanceUrlOf(ai.baseUrl);
+  if (!url){ balanceText.textContent = '余额：该服务不支持查询'; return; }
+
+  balanceText.textContent = '余额：查询中…';
+  try{
+    var res = await fetch(url, { headers: { 'Authorization': 'Bearer ' + ai.apiKey } });
+    var raw = await res.text();
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    var v = parseBalance(JSON.parse(raw));
+    balanceText.textContent = v ? ('余额 ' + v) : '余额：没认出来';
+  }catch(e){
+    balanceText.textContent = '余额：查询失败';
+  }
+}
+document.getElementById('btnBalance').addEventListener('click', loadBalance);
+
+/* ==================================================================
+   8. 启动
+   ================================================================== */
+goto('home');
+</script>
+</body>
+</html>
