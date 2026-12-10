@@ -31,16 +31,22 @@ jobs:
           npx cap add android
           npx cap sync android
 
-      - name: 强制写死 SDK 版本
+      - name: 修正 SDK 版本和 Kotlin 冲突
         run: |
           cd android
-          echo "===== 修改前 ====="
-          cat app/build.gradle
           sed -i -E 's/(compileSdk|compileSdkVersion)[[:space:]]+.*/\1 35/' app/build.gradle
           sed -i -E 's/(minSdk|minSdkVersion)[[:space:]]+.*/\1 23/' app/build.gradle
           sed -i -E 's/(targetSdk|targetSdkVersion)[[:space:]]+.*/\1 35/' app/build.gradle
-          echo "===== 修改后 ====="
-          grep -n -i "sdk" app/build.gradle
+          cat >> app/build.gradle <<'EOF'
+
+          configurations.all {
+              resolutionStrategy {
+                  force 'org.jetbrains.kotlin:kotlin-stdlib:1.8.22'
+                  force 'org.jetbrains.kotlin:kotlin-stdlib-jdk7:1.8.22'
+                  force 'org.jetbrains.kotlin:kotlin-stdlib-jdk8:1.8.22'
+              }
+          }
+          EOF
 
       - name: 打包 APK
         working-directory: android
