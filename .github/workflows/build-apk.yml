@@ -31,19 +31,16 @@ jobs:
           npx cap add android
           npx cap sync android
 
-      - name: 补齐 SDK 版本
+      - name: 强制写死 SDK 版本
         run: |
           cd android
-          if [ ! -f variables.gradle ]; then
-            printf 'ext {\n    minSdkVersion = 23\n    compileSdkVersion = 35\n    targetSdkVersion = 35\n}\n' > variables.gradle
-          fi
-          if ! grep -q 'variables.gradle' build.gradle; then
-            printf '\napply from: "variables.gradle"\n' >> build.gradle
-          fi
-          echo "===== variables.gradle ====="
-          cat variables.gradle
-          echo "===== build.gradle ====="
-          cat build.gradle
+          echo "===== 修改前 ====="
+          cat app/build.gradle
+          sed -i -E 's/(compileSdk|compileSdkVersion)[[:space:]]+.*/\1 35/' app/build.gradle
+          sed -i -E 's/(minSdk|minSdkVersion)[[:space:]]+.*/\1 23/' app/build.gradle
+          sed -i -E 's/(targetSdk|targetSdkVersion)[[:space:]]+.*/\1 35/' app/build.gradle
+          echo "===== 修改后 ====="
+          grep -n -i "sdk" app/build.gradle
 
       - name: 打包 APK
         working-directory: android
