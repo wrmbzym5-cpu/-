@@ -3,199 +3,532 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+<meta name="theme-color" content="#fdf8f6" />
+<script>
+window.onerror=function(msg,src,line,col,err){
+  try{
+    var d=document.createElement('div');
+    d.style.cssText='position:fixed;left:0;right:0;top:0;z-index:99999;background:#c0392b;color:#fff;font-size:11px;padding:10px;line-height:1.5;font-family:monospace;white-space:pre-wrap;max-height:60%;overflow:auto;';
+    d.textContent='JS ERROR: '+msg+'\n行号: '+line+':'+col+'\n'+(err&&err.stack?String(err.stack).slice(0,600):'');
+    document.documentElement.appendChild(d);
+  }catch(e){}
+};
+</script>
 <title>帝王聊天初代</title>
 <style>
+  :root{ --text:#3b2f35; --dim:#a48f98; --rose:#c9698a; --rose-d:#a94e6e; }
   *{ box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
   html,body{ height:100%; margin:0; }
   body{
     font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Noto Sans SC",sans-serif;
-    background:#141020; color:#efeaf7; overflow:hidden;
+    color:var(--text); overflow:hidden;
+    background:
+      radial-gradient(85% 45% at 0% 0%, #fbe4ec 0%, rgba(251,228,236,0) 55%),
+      radial-gradient(75% 40% at 100% 0%, #f2e8f4 0%, rgba(242,232,244,0) 50%),
+      linear-gradient(180deg,#fdfaf8 0%, #f9eef2 100%);
+    background-attachment:fixed;
   }
   .hidden{ display:none !important; }
   .view{ display:flex; flex-direction:column; height:100vh; height:100dvh; }
 
-  select,input,textarea{
-    font-family:inherit; color:#efeaf7;
-    background:rgba(255,255,255,.08);
-    border:1px solid rgba(255,255,255,.12); border-radius:10px; outline:none;
+  input,textarea,select{
+    font-family:inherit; font-size:14px; color:var(--text);
+    background:#fff; border:1px solid #eddfe4; border-radius:14px;
+    padding:12px 13px; outline:none; width:100%;
   }
-  .mini{
-    font-family:inherit; font-size:12px; padding:6px 10px; border-radius:8px;
-    color:#cfc6e6; background:rgba(255,255,255,.08);
-    border:1px solid rgba(255,255,255,.12); white-space:nowrap;
-  }
-  .mini:active{ background:rgba(255,255,255,.18); }
+  input::placeholder,textarea::placeholder{ color:#cbb6be; }
+  input:focus,textarea:focus{ border-color:#e5a8bd; box-shadow:0 0 0 3px rgba(233,160,186,.16); }
+  textarea{ resize:vertical; line-height:1.6; }
+  input[type=file]{ padding:10px; font-size:12px; }
 
-  /* ===== 首页 ===== */
-  #view-home{ padding:calc(24px + env(safe-area-inset-top)) 20px 24px; gap:12px; }
-  #view-home h1{ font-size:20px; margin:0 0 6px; }
-  .btn-big{
-    width:100%; padding:18px; font-size:17px; font-family:inherit; text-align:left;
-    color:#efeaf7; background:rgba(255,255,255,.07);
-    border:1px solid rgba(255,255,255,.12); border-radius:14px;
-  }
-  .btn-big:active{ background:rgba(255,255,255,.16); }
+  .mini{ font-family:inherit; font-size:12.5px; padding:7px 12px; border-radius:12px;
+    color:var(--rose-d); background:#fff; border:1px solid #eed9e1; white-space:nowrap; }
+  .mini:active{ background:#fdf3f7; }
+  .danger{ color:#c0456a; border-color:#f6cddb; background:#fff5f8; }
 
-  /* ===== 页头 ===== */
-  .bar{
-    flex:none; display:flex; align-items:center; gap:8px;
+  #view-home{ padding:calc(30px + env(safe-area-inset-top)) 20px 24px; gap:14px; overflow-y:auto; }
+  .hero{ padding:0 4px 6px; }
+  .hero-title{ font-family:"Songti SC","STSong",Georgia,serif; font-size:27px; letter-spacing:3px; color:#7d3f57; }
+  .hero-sub{ font-size:12px; color:var(--dim); margin-top:8px; letter-spacing:1px; }
+  .wx-entry{ display:flex; align-items:center; gap:14px; padding:18px; border-radius:22px;
+    background:linear-gradient(135deg,#ffffff,#fff6f9); border:1px solid #f3e2e8;
+    box-shadow:0 12px 30px rgba(190,140,160,.14); }
+  .wx-entry:active{ transform:scale(.99); }
+  .wx-icon{ width:52px; height:52px; border-radius:18px; flex:none; display:grid; place-items:center;
+    font-size:24px; background:linear-gradient(135deg,#f9d6e2,#f0b9cd); box-shadow:0 8px 18px rgba(201,105,138,.28); }
+  .wx-txt{ flex:1; min-width:0; }
+  .wx-h{ font-size:17px; font-weight:700; letter-spacing:1px; }
+  .wx-s{ font-size:12px; color:var(--dim); margin-top:4px; }
+  .section-label{ font-size:12px; color:var(--dim); padding:10px 6px 2px; letter-spacing:1px; }
+  .group{ background:#fff; border:1px solid #f3e6ea; border-radius:20px; overflow:hidden;
+    box-shadow:0 10px 26px rgba(190,140,160,.10); }
+  .grow{ display:flex; align-items:center; gap:13px; padding:16px; border-bottom:1px solid #f8eff2; }
+  .grow:last-child{ border-bottom:0; }
+  .grow:active{ background:#fdf6f8; }
+  .ri{ width:24px; text-align:center; font-size:17px; flex:none; }
+  .rt{ flex:1; font-size:15.5px; }
+  .rc{ color:#dcc8d0; font-size:17px; }
+
+  .bar{ flex:none; display:flex; align-items:center; gap:8px;
     padding:calc(10px + env(safe-area-inset-top)) 12px 10px;
-    border-bottom:1px solid rgba(255,255,255,.10);
-    background:rgba(255,255,255,.04);
-  }
-  .back{
-    flex:none; padding:8px 12px; font-size:15px; font-family:inherit; color:#efeaf7;
-    background:rgba(255,255,255,.08); border:1px solid rgba(255,255,255,.12); border-radius:10px;
-  }
+    background:rgba(255,255,255,.82); backdrop-filter:blur(12px); border-bottom:1px solid #f3e6ea; }
+  .back{ flex:none; padding:7px 12px; font-size:14px; font-family:inherit; color:var(--rose-d);
+    background:#fff; border:1px solid #eed9e1; border-radius:11px; }
   .bar .title{ flex:1; min-width:0; display:flex; flex-direction:column; gap:2px; }
-  .bar .t1{ font-size:16px; font-weight:600; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-  .bar .t2{ font-size:11px; color:#a79bc6; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .bar .t1{ font-size:16px; font-weight:700; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .bar .t2{ font-size:11px; color:var(--dim); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .tools{ flex:none; display:flex; gap:8px; padding:9px 12px; background:rgba(255,255,255,.55);
+    border-bottom:1px solid #f7ecef; overflow-x:auto; }
+  .meta{ flex:none; display:flex; align-items:center; gap:8px; padding:8px 12px; font-size:12px;
+    color:var(--dim); background:rgba(255,255,255,.4); border-bottom:1px solid #f7ecef; }
+  .meta .grow2{ flex:1; }
 
-  /* ===== 余额 / 用量 ===== */
-  .meta{
-    flex:none; display:flex; align-items:center; gap:8px;
-    padding:8px 12px; font-size:12px; color:#a79bc6;
-    border-bottom:1px solid rgba(255,255,255,.06);
-  }
-  .meta .grow{ flex:1; }
+  .chat-list{ flex:1; min-height:0; overflow-y:auto; -webkit-overflow-scrolling:touch;
+    padding:14px; display:flex; flex-direction:column; gap:8px; }
+  .tip{ color:var(--dim); font-size:13px; text-align:center; margin:auto 0; }
+  .msg{ max-width:82%; padding:11px 15px; font-size:15px; line-height:1.65; white-space:pre-wrap; word-break:break-word; }
+  .msg.ai{ align-self:flex-start; background:#fff; border:1px solid #f7e7ec; border-radius:18px 18px 18px 6px;
+    box-shadow:0 4px 14px rgba(190,140,160,.10); }
+  .msg.me{ align-self:flex-end; color:#fff; background:linear-gradient(135deg,#d9829f,#c9698a);
+    border-radius:18px 18px 6px 18px; box-shadow:0 6px 16px rgba(201,105,138,.28); }
+  .msg.err{ align-self:flex-start; font-size:13px; color:#c0456a; background:#fff3f6; border:1px solid #f6cddb; border-radius:16px; }
+  .usage{ align-self:flex-start; font-size:11px; color:#c0a7b1; margin:-2px 0 0 6px; }
+  .acts{ display:flex; gap:12px; margin:-2px 0 2px 6px; }
+  .acts.right{ align-self:flex-end; margin:-2px 6px 2px 0; }
+  .act{ font-family:inherit; font-size:11px; padding:2px 4px; color:#c0a7b1; background:none; border:0; }
 
-  /* ===== 聊天 ===== */
-  #view-chat{ position:relative; }
-  .chat-list{
-    flex:1; min-height:0; overflow-y:auto; -webkit-overflow-scrolling:touch;
-    padding:14px; display:flex; flex-direction:column; gap:8px;
-  }
-  .tip{ color:#8d83a8; font-size:13px; text-align:center; margin:auto 0; }
-  .msg{
-    max-width:82%; padding:10px 14px; border-radius:14px; font-size:15px; line-height:1.6;
-    white-space:pre-wrap; word-break:break-word;
-  }
-  .msg.ai{ align-self:flex-start; background:rgba(255,255,255,.09); }
-  .msg.me{ align-self:flex-end; background:#6d4ef0; }
-  .msg.err{
-    align-self:flex-start; font-size:13px; color:#ffb3b3;
-    background:rgba(255,80,80,.15); border:1px solid rgba(255,80,80,.4);
-  }
-  .usage{ align-self:flex-start; font-size:11px; color:#8d83a8; margin:-2px 0 0 4px; }
-
-  .acts{ display:flex; gap:12px; margin:-2px 0 2px 4px; }
-  .acts.right{ align-self:flex-end; margin:-2px 4px 2px 0; }
-  .act{
-    font-family:inherit; font-size:11px; padding:2px 4px;
-    color:#8d83a8; background:none; border:0;
-  }
-  .act:active{ color:#d6cff0; }
-
-  .composer{
-    flex:none; display:flex; gap:8px; align-items:flex-end;
+  .composer{ flex:none; display:flex; gap:8px; align-items:flex-end;
     padding:10px 12px calc(10px + env(safe-area-inset-bottom));
-    border-top:1px solid rgba(255,255,255,.10); background:rgba(255,255,255,.04);
-  }
-  #msgInput{ flex:1; min-height:42px; max-height:110px; padding:11px 12px; font-size:15px; resize:none; }
-  #sendBtn{
-    flex:none; height:42px; padding:0 18px; font-size:15px; font-family:inherit;
-    color:#fff; background:#6d4ef0; border:0; border-radius:12px;
-  }
-  #sendBtn:disabled{ opacity:.4; }
+    background:rgba(255,255,255,.9); border-top:1px solid #f3e6ea; }
+  #msgInput,#wxInput{ flex:1; min-height:44px; max-height:110px; padding:12px 14px; font-size:15px; }
+  #sendBtn,#wxSend{ flex:none; height:44px; padding:0 20px; font-size:15px; font-family:inherit; font-weight:600;
+    color:#fff; background:linear-gradient(135deg,#d9829f,#bd5c7e); border:0; border-radius:15px;
+    box-shadow:0 6px 16px rgba(201,105,138,.3); }
+  #sendBtn:disabled,#wxSend:disabled{ opacity:.45; box-shadow:none; }
+  .cbtn{ flex:none; width:44px; height:44px; border-radius:14px; background:#fff; border:1px solid #eed9e1;
+    font-size:20px; display:grid; place-items:center; }
 
-  /* ===== 角色选择面板 ===== */
-  .sheet{
-    position:absolute; left:0; right:0; bottom:0; z-index:20;
-    background:#1d1730; border-top:1px solid rgba(255,255,255,.14);
-    border-radius:16px 16px 0 0;
-    padding:14px 14px calc(14px + env(safe-area-inset-bottom)) 14px;
-    display:flex; flex-direction:column; gap:8px;
-    max-height:65%; overflow-y:auto;
-    box-shadow:0 -10px 40px rgba(0,0,0,.55);
-  }
-  .sheet .sh-title{ font-size:12px; color:#a79bc6; margin-bottom:2px; }
-  .sheet button{
-    font-family:inherit; font-size:15px; text-align:left; padding:12px 14px;
-    color:#efeaf7; background:rgba(255,255,255,.07);
-    border:1px solid rgba(255,255,255,.10); border-radius:12px;
-  }
-  .sheet button.on{ border-color:#8b5cf6; box-shadow:0 0 0 1px rgba(139,92,246,.6); }
+  .quote-bar{ flex:none; display:flex; align-items:center; gap:8px; margin:0 12px;
+    padding:8px 12px; background:#fff7fa; border:1px solid #f6e3ea; border-top:0;
+    border-radius:0 0 12px 12px; font-size:12px; color:#8d6b7a; }
+  .quote-bar .q-text{ flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .quote-bar button{ background:none; border:0; color:#c08a9e; font-size:16px; }
 
-  /* ===== 通用滚动区 / 卡片 ===== */
-  .scroll{
-    flex:1; min-height:0; overflow-y:auto;
-    padding:14px; display:flex; flex-direction:column; gap:12px;
-  }
-  .item{
-    display:flex; align-items:center; gap:8px; padding:12px; border-radius:12px;
-    background:rgba(255,255,255,.06); border:1px solid rgba(255,255,255,.10);
-  }
-  .item.on{ border-color:#8b5cf6; box-shadow:0 0 0 1px rgba(139,92,246,.6); }
-  .item .ic{
-    flex:none; width:38px; height:38px; border-radius:12px; display:grid; place-items:center;
-    font-size:19px; background:rgba(255,255,255,.08);
-  }
+  .pend-bar{ flex:none; display:flex; align-items:center; gap:10px; margin:0 12px 0;
+    padding:8px 10px; background:#fff7fa; border:1px solid #f6e3ea; border-radius:14px 14px 0 0; }
+  .pend-bar img{ width:46px; height:46px; object-fit:cover; border-radius:10px; }
+  .pend-bar .info{ flex:1; min-width:0; font-size:11.5px; color:#8d6b7a; line-height:1.5; }
+  .pend-bar button{ background:none; border:0; color:#c08a9e; font-size:16px; }
+
+  #speakHint{ flex:none; text-align:center; padding:8px 12px 0; }
+  #speakHint button{ font-family:inherit; font-size:12px; padding:7px 14px; border-radius:14px;
+    color:var(--rose-d); background:#fff; border:1px dashed #e9c3d3; }
+
+  .sheet{ position:absolute; left:0; right:0; bottom:0; z-index:30; background:#fff;
+    border-top:1px solid #f3e6ea; border-radius:24px 24px 0 0;
+    padding:16px 14px calc(16px + env(safe-area-inset-bottom)) 14px;
+    display:flex; flex-direction:column; gap:8px; max-height:76%; overflow-y:auto;
+    box-shadow:0 -12px 40px rgba(160,110,130,.18); }
+  #dynSheet{ position:fixed; }
+  .sheet .sh-title{ font-size:12px; color:var(--dim); letter-spacing:.5px; }
+  .sheet button{ font-family:inherit; font-size:15px; text-align:left; padding:13px 14px;
+    color:var(--text); background:#fdf8fa; border:1px solid #f4e6ea; border-radius:14px; }
+  .sheet button.on{ background:#fce7ef; border-color:#e6a5bd; color:var(--rose-d); font-weight:600; }
+  .grid3{ display:grid; grid-template-columns:repeat(3,1fr); gap:7px; }
+  .grid3 .cell{ position:relative; aspect-ratio:1/1; border-radius:12px; overflow:hidden;
+    background:#fdf2f6; border:1px solid #f3e6ea; }
+  .grid3 .cell img{ width:100%; height:100%; object-fit:cover; display:block; }
+  .grid3 .cell .cap{ position:absolute; left:0; right:0; bottom:0; font-size:10px; color:#fff;
+    background:linear-gradient(transparent,rgba(0,0,0,.45)); padding:8px 5px 4px;
+    overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+
+  .scroll{ flex:1; min-height:0; overflow-y:auto; padding:14px; display:flex; flex-direction:column; gap:12px; }
+  .item{ display:flex; align-items:center; gap:10px; padding:13px; border-radius:16px;
+    background:#fff; border:1px solid #f3e6ea; box-shadow:0 6px 16px rgba(190,140,160,.08); }
+  .item .ic{ flex:none; width:40px; height:40px; border-radius:13px; display:grid; place-items:center; font-size:19px; background:#fdf2f6; }
   .item .info{ flex:1; min-width:0; }
-  .item .n{ font-size:15px; font-weight:600; }
-  .item .s{ font-size:12px; color:#a79bc6; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-
-  .conv-item{
-    display:flex; align-items:center; gap:8px; padding:12px; border-radius:12px;
-    background:rgba(255,255,255,.06); border:1px solid rgba(255,255,255,.10);
-  }
-  .conv-item:active{ background:rgba(255,255,255,.13); }
-  .conv-item .main{ flex:1; min-width:0; }
-  .conv-item .ct{ font-size:15px; font-weight:600; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-  .conv-item .cs{ font-size:12px; color:#a79bc6; margin-top:2px; }
-
-  .card{
-    padding:14px; border-radius:14px; display:flex; flex-direction:column; gap:10px;
-    background:rgba(255,255,255,.05); border:1px solid rgba(255,255,255,.10);
-  }
-  .card h2{ font-size:14px; margin:0; color:#cfc6e6; font-weight:600; }
-  .card input{ padding:11px 12px; font-size:14px; }
-  .card textarea{
-    padding:11px 12px; font-size:14px; line-height:1.6; resize:vertical; min-height:90px;
-  }
+  .item .n{ font-size:15px; font-weight:700; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .item .s{ font-size:12px; color:var(--dim); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; margin-top:2px; }
+  .card{ padding:16px; border-radius:18px; display:flex; flex-direction:column; gap:10px;
+    background:#fff; border:1px solid #f3e6ea; box-shadow:0 8px 22px rgba(190,140,160,.10); }
+  .card h2{ font-size:14px; margin:0; color:var(--rose-d); font-weight:700; }
   .row-btns{ display:flex; gap:8px; }
-  .primary{
-    padding:12px; font-family:inherit; font-size:15px; color:#fff;
-    background:#6d4ef0; border:0; border-radius:10px;
-  }
-  .ghost{
-    flex:none; padding:12px 16px; font-family:inherit; font-size:15px; color:#cfc6e6;
-    background:rgba(255,255,255,.08); border:1px solid rgba(255,255,255,.12); border-radius:10px;
-  }
+  .primary{ padding:13px; font-family:inherit; font-size:15px; font-weight:600; color:#fff;
+    background:linear-gradient(135deg,#d9829f,#bd5c7e); border:0; border-radius:14px;
+    box-shadow:0 6px 16px rgba(201,105,138,.28); }
+  .ghost{ flex:none; padding:13px 16px; font-family:inherit; font-size:15px; color:var(--rose-d);
+    background:#fdf7f9; border:1px solid #eed9e1; border-radius:14px; }
   .presets{ display:flex; gap:8px; flex-wrap:wrap; }
-  .presets button{
-    font-family:inherit; font-size:12px; padding:7px 10px; border-radius:8px;
-    color:#cfc6e6; background:rgba(255,255,255,.08); border:1px solid rgba(255,255,255,.12);
-  }
-  .hint{ font-size:12px; color:#8d83a8; line-height:1.6; word-break:break-all; }
+  .presets button{ font-family:inherit; font-size:12px; padding:8px 11px; border-radius:12px;
+    color:var(--rose-d); background:#fdf7f9; border:1px solid #eed9e1; }
+  .hint{ font-size:12px; color:var(--dim); line-height:1.65; word-break:break-word; }
 
-  #view-hello .content{ flex:1; display:grid; place-items:center; color:#8d83a8; font-size:14px; }
+  .wx-top{ flex:none; display:flex; align-items:center; gap:10px;
+    padding:calc(12px + env(safe-area-inset-top)) 14px 12px;
+    background:rgba(255,255,255,.88); backdrop-filter:blur(12px); border-bottom:1px solid #f3e6ea; }
+  .wx-title{ flex:1; font-size:17px; font-weight:700; letter-spacing:1px; }
+  .wx-title-s{ flex:1; font-size:16px; font-weight:600; text-align:center;
+    overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .wx-body{ flex:1; min-height:0; overflow-y:auto; -webkit-overflow-scrolling:touch; }
+  .wx-row{ display:flex; align-items:center; gap:12px; padding:13px 16px; border-bottom:1px solid #f8eff2; background:#fff; }
+  .wx-row:active{ background:#fdf6f8; }
+  .wx-row.pin{ background:#fdf9fb; }
+  .av{ flex:none; width:46px; height:46px; border-radius:14px; overflow:hidden; background:#f7e7ec;
+    display:grid; place-items:center; font-size:18px; color:#b07e93; }
+  .av img{ width:100%; height:100%; object-fit:cover; display:block; }
+  .wx-mid{ flex:1; min-width:0; }
+  .wx-n{ font-size:15.5px; font-weight:600; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .wx-p{ font-size:12.5px; color:var(--dim); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; margin-top:3px; }
+  .wx-t{ flex:none; font-size:11px; color:#c6b0b8; align-self:flex-start; padding-top:4px; }
+  .tabbar{ flex:none; display:flex; background:rgba(255,255,255,.94); border-top:1px solid #f3e6ea;
+    padding-bottom:env(safe-area-inset-bottom); }
+  .tab{ flex:1; text-align:center; padding:9px 0 11px; color:#b9a4ad; font-size:11px; }
+  .tab .ti{ font-size:19px; line-height:1.3; filter:grayscale(1) opacity(.55); }
+  .tab.on{ color:var(--rose-d); font-weight:600; }
+  .tab.on .ti{ filter:none; }
+
+  .wx-chat{ flex:1; min-height:0; overflow-y:auto; padding:14px 12px; display:flex; flex-direction:column; gap:14px;
+    background:#f8f2f4; background-size:cover; background-position:center; }
+  .wx-line{ display:flex; gap:8px; align-items:flex-start; }
+  .wx-line.me{ flex-direction:row-reverse; }
+  .wx-line .av{ width:38px; height:38px; border-radius:12px; font-size:16px; }
+  .b-wrap{ max-width:72%; display:flex; flex-direction:column; gap:4px; }
+  .wx-line.me .b-wrap{ align-items:flex-end; }
+  .b-name{ font-size:11px; color:#8d6b7a; padding-left:2px; }
+  .bub{ padding:10px 13px; font-size:15px; line-height:1.6; white-space:pre-wrap; word-break:break-word;
+    background:#fff; border-radius:4px 16px 16px 16px; border:1px solid #f4e8ec;
+    box-shadow:0 3px 10px rgba(190,140,160,.08); }
+  .wx-line.me .bub{ background:linear-gradient(135deg,#fbd3e0,#f7bfd2); color:#5d2b3d; border:0;
+    border-radius:16px 4px 16px 16px; }
+  .bub.err{ background:#fff3f6; border:1px solid #f6cddb; color:#c0456a; font-size:13px; }
+  .bub.hasimg{ padding:5px; }
+  .bub img.pic{ display:block; max-width:150px; border-radius:12px; }
+  .bub .txt{ padding:6px 6px 2px; }
+
+  .img-gone{ display:inline-flex; align-items:center; gap:6px; padding:9px 12px; border-radius:11px;
+    background:linear-gradient(135deg,#fdf6f9,#f9edf3); border:1px dashed #ecd0dc;
+    color:#c891a8; font-size:12.5px; line-height:1.3; }
+  .img-gone .sub{ font-size:10px; color:#dbb6c7; }
+
+  .q-quote{ font-size:11.5px; color:#9c7f8c; background:rgba(0,0,0,.04); border-left:2px solid #e7b6c7;
+    padding:5px 8px; border-radius:6px; margin:5px; overflow:hidden;
+    text-overflow:ellipsis; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; }
+  .typing{ font-size:12px; color:#a48f98; padding-left:4px; }
+  .b-act{ display:flex; gap:10px; padding:0 4px; }
+  .b-act button{ font-family:inherit; font-size:11px; color:#a8919c; background:none; border:0; padding:0; }
+  .sel-box{ flex:none; width:22px; height:22px; border-radius:8px; border:1.5px solid #e6b9c9;
+    display:grid; place-items:center; font-size:12px; color:#fff; margin-top:6px; }
+  .sel-box.on{ background:#d9829f; border-color:#d9829f; }
+  #memBar{ position:fixed; left:0; right:0; bottom:0; z-index:60; display:flex; gap:8px;
+    padding:12px 14px calc(12px + env(safe-area-inset-bottom));
+    background:rgba(255,255,255,.97); border-top:1px solid #f3e6ea;
+    box-shadow:0 -8px 26px rgba(160,110,130,.16); }
+  #memBar button{ flex:1; font-family:inherit; font-size:13px; padding:12px 6px; border-radius:13px;
+    color:var(--rose-d); background:#fdf7f9; border:1px solid #eed9e1; }
+  #memBar button.primary{ color:#fff; background:linear-gradient(135deg,#d9829f,#bd5c7e); border:0; }
+  @keyframes pop{ from{ transform:scale(.92); opacity:0; } to{ transform:scale(1); opacity:1; } }
+  .pop{ animation:pop .18s ease-out; }
+
+  .mom{ background:#fff; border-bottom:1px solid #f8eff2; padding:16px; }
+  .mom-head{ display:flex; gap:10px; align-items:flex-start; }
+  .mom-name{ font-size:14.5px; font-weight:700; color:#7d3f57; }
+  .mom-text{ font-size:15px; line-height:1.7; margin-top:8px; white-space:pre-wrap; word-break:break-word; }
+  .mom-img{ margin-top:10px; border-radius:14px; overflow:hidden; max-width:60%; }
+  .mom-img img{ width:100%; display:block; }
+  .mom-time{ font-size:11px; color:#c6b0b8; margin-top:8px; }
+  .mom-react{ margin-top:10px; background:#fbf5f7; border-radius:12px; padding:10px 12px; font-size:13px; line-height:1.75; }
+  .mom-like{ color:#c9698a; margin-bottom:4px; }
+  .mom-cmt{ padding:3px 0; }
+  .mom-cmt b{ color:#7d3f57; font-weight:600; }
+  .mom-cmt .reply-link{ font-size:11.5px; color:#b78ba3; margin-left:6px; }
+  .mom-more{ font-size:12px; color:#b78ba3; padding:4px 0; }
+  .mom-btn{ margin-top:10px; }
+  .mom-warn{ margin-top:8px; font-size:11.5px; color:#c08a6a; }
+
+  .overlay{ position:fixed; inset:0; z-index:99; background:rgba(59,47,53,.38);
+    display:flex; align-items:center; justify-content:center; padding:24px; }
+  .modal{ width:100%; max-width:360px; background:#fff; border-radius:20px; padding:20px;
+    box-shadow:0 20px 50px rgba(90,60,75,.28); display:flex; flex-direction:column; gap:12px;
+    max-height:88vh; overflow-y:auto; }
+  .m-title{ font-size:16px; font-weight:700; color:#7d3f57; }
+  .m-text{ font-size:14px; color:#6b5a62; line-height:1.7; }
+  .m-actions{ display:flex; gap:10px; margin-top:4px; }
+  .m-actions .ghost,.m-actions .primary{ flex:1; }
+
+  #cropView{ width:100%; aspect-ratio:1/1; max-height:46vh; overflow:hidden; position:relative;
+    background:#2b2226; border-radius:16px; touch-action:none; }
+  #cropView img{ position:absolute; left:0; top:0; transform-origin:0 0; user-select:none; pointer-events:none; }
+  #cropView::after{ content:''; position:absolute; inset:0; border:2px dashed rgba(255,255,255,.65); border-radius:16px; }
+
+  #toast{ position:fixed; left:50%; bottom:88px; transform:translateX(-50%);
+    background:rgba(59,47,53,.9); color:#fff; font-size:13px; padding:10px 18px;
+    border-radius:20px; z-index:120; opacity:0; transition:opacity .2s; pointer-events:none; }
+  #toast.show{ opacity:1; }
+  #view-hello .content{ flex:1; display:grid; place-items:center; color:var(--dim); font-size:14px; }
+
+  .bar-bg{ height:8px; border-radius:6px; background:#f8edf2; overflow:hidden; }
+  .bar-bg i{ display:block; height:100%; background:linear-gradient(90deg,#f0b9cd,#d9829f); }
+  .bar-bg.warn i{ background:linear-gradient(90deg,#f0c9a0,#d98a5f); }
+  .mem-item{ display:flex; gap:8px; align-items:flex-start; padding:12px; border-radius:14px;
+    background:#fff; border:1px solid #f3e6ea; }
+  .mem-item .mt{ flex:1; font-size:14px; line-height:1.6; white-space:pre-wrap; word-break:break-word; }
+  .mem-item .src{ font-size:10px; color:#c0a7b1; margin-top:4px; }
+  .build{ text-align:center; font-size:11px; color:#dcc4ce; padding:18px 0 6px; letter-spacing:1px; }
 </style>
 </head>
 <body>
 
-<!-- ================= 首页 ================= -->
 <div class="view" id="view-home">
-  <h1>首页</h1>
-  <button class="btn-big" data-go="convs">对话</button>
-  <button class="btn-big" data-go="chars">角色卡</button>
-  <button class="btn-big" data-go="models">创建 AI</button>
-  <button class="btn-big" data-go="hello">你好</button>
+  <div class="hero">
+    <div class="hero-title">帝王聊天初代</div>
+    <div class="hero-sub">Ⅴ · 只属于你的小世界</div>
+  </div>
+  <div class="wx-entry" data-go="wx">
+    <div class="wx-icon">💬</div>
+    <div class="wx-txt">
+      <div class="wx-h">薇信</div>
+      <div class="wx-s">和助手聊天 · 群聊 · 朋友圈</div>
+    </div>
+    <div class="rc">›</div>
+  </div>
+  <div class="section-label">经典模式</div>
+  <div class="group">
+    <div class="grow" data-go="convs"><span class="ri">💬</span><span class="rt">对话</span><span class="rc">›</span></div>
+    <div class="grow" data-go="chars"><span class="ri">🎭</span><span class="rt">角色卡</span><span class="rc">›</span></div>
+    <div class="grow" data-go="lores"><span class="ri">📖</span><span class="rt">世界书</span><span class="rc">›</span></div>
+    <div class="grow" data-go="models"><span class="ri">⚙️</span><span class="rt">我的 AI</span><span class="rc">›</span></div>
+    <div class="grow" data-go="wxalbum"><span class="ri">🖼</span><span class="rt">我的相册</span><span class="rc">›</span></div>
+    <div class="grow" data-go="hello"><span class="ri">💌</span><span class="rt">你好</span><span class="rc">›</span></div>
+  </div>
+  <div class="build">build v7 · 2026-12-10</div>
 </div>
 
-<!-- ================= 对话列表 ================= -->
+<div class="view hidden" id="view-wx">
+  <div class="wx-top">
+    <button class="back" data-go="home">‹</button>
+    <div class="wx-title" id="wxTitle">薇信</div>
+    <button class="mini" id="wxAction">＋</button>
+  </div>
+  <div class="wx-body">
+    <div id="wxPanelMsg"></div>
+    <div id="wxPanelContacts" class="hidden"></div>
+    <div id="wxPanelDiscover" class="hidden">
+      <div class="group" style="margin:14px;">
+        <div class="grow" id="rowMomentsDiscover"><span class="ri">🌸</span><span class="rt">朋友圈</span><span class="rc">›</span></div>
+      </div>
+    </div>
+    <div id="wxPanelMe" class="hidden"></div>
+  </div>
+  <div class="tabbar">
+    <div class="tab on" data-tab="msg"><div class="ti">💬</div><div>薇信</div></div>
+    <div class="tab" data-tab="contacts"><div class="ti">👥</div><div>通讯录</div></div>
+    <div class="tab" data-tab="discover"><div class="ti">🧭</div><div>发现</div></div>
+    <div class="tab" data-tab="me"><div class="ti">🙂</div><div>我</div></div>
+  </div>
+</div>
+
+<div class="view hidden" id="view-wxchat">
+  <div class="wx-top">
+    <button class="back" id="wxChatBack">‹</button>
+    <div class="wx-title-s" id="wxChatTitle">—</div>
+    <button class="mini" id="wxChatModel">⋯</button>
+  </div>
+  <div class="wx-chat" id="wxChatList"></div>
+  <div id="speakHint" class="hidden"><button id="speakBtn">💭 让 TA 先说话</button></div>
+  <div class="quote-bar hidden" id="quoteBar">
+    <div class="q-text" id="quoteText"></div>
+    <button id="quoteClear">×</button>
+  </div>
+  <div class="pend-bar hidden" id="pendBar">
+    <div id="pendThumb"></div>
+    <div class="info" id="pendInfo"></div>
+    <button id="pendClear">×</button>
+  </div>
+  <div class="composer">
+    <button class="cbtn" id="wxPlus">＋</button>
+    <textarea id="wxInput" rows="1" placeholder="发消息…"></textarea>
+    <button id="wxSend" disabled>发送</button>
+  </div>
+</div>
+
+<div class="view hidden" id="view-wxcontact">
+  <div class="bar">
+    <button class="back" data-go="wx">← 返回</button>
+    <div class="title"><div class="t1" id="wcTitle">新联系人</div></div>
+  </div>
+  <div class="scroll">
+    <div class="card">
+      <h2>基本信息</h2>
+      <div style="display:flex;gap:12px;align-items:center;">
+        <div class="av" id="wcAvatar" style="width:62px;height:62px;border-radius:18px;font-size:24px;">🙂</div>
+        <div style="flex:1;display:flex;flex-direction:column;gap:8px;">
+          <input type="file" id="wcAvatarFile" accept="image/*" />
+          <button class="mini" id="wcAvatarClear">清除头像</button>
+        </div>
+      </div>
+      <input id="wcName" placeholder="名字" />
+      <input id="wcStyle" placeholder="说话风格，例如：高冷、话少、叫我老板" />
+      <textarea id="wcPersona" style="min-height:110px;" placeholder="人设：你是谁、什么样的人、和我的关系……"></textarea>
+      <button class="mini" id="wcRandom">🎲 随机生成一个人设</button>
+    </div>
+    <div class="card">
+      <h2>用哪个 AI / 模型</h2>
+      <select id="wcAi"></select>
+      <button class="mini" id="wcModel">选择模型：<span id="wcModelName">默认</span></button>
+    </div>
+    <div class="card">
+      <h2>挂哪几条世界书</h2>
+      <div id="wcLores" style="display:flex;flex-direction:column;gap:8px;"></div>
+    </div>
+    <div class="row-btns">
+      <button class="primary" id="wcSave" style="flex:1;">保存</button>
+      <button class="ghost" id="wcDelete">删除</button>
+    </div>
+  </div>
+</div>
+
+<div class="view hidden" id="view-wxprofile">
+  <div class="bar">
+    <button class="back" id="pfBack">← 返回</button>
+    <div class="title"><div class="t1">详细资料</div></div>
+  </div>
+  <div class="scroll">
+    <div class="card" style="align-items:center;">
+      <div class="av" id="pfAvatar" style="width:78px;height:78px;border-radius:24px;font-size:30px;">🙂</div>
+      <div id="pfName" style="font-size:19px;font-weight:700;"></div>
+      <div class="hint" id="pfRemarkLine"></div>
+    </div>
+
+    <button class="primary hidden" id="pfMsg" style="width:100%;">发消息</button>
+    <button class="ghost" id="pfMemBtn" style="width:100%;">🧠 她的记忆</button>
+
+    <div class="card" style="align-items:center;gap:6px;">
+      <div style="font-size:12px;color:var(--dim);">💰 余额</div>
+      <div id="pfBalance" style="font-size:24px;font-weight:700;color:#a94e6e;">—</div>
+      <button class="mini" id="pfRefresh">刷新</button>
+    </div>
+
+    <div class="group">
+      <div class="grow"><span class="ri">🤖</span><span class="rt" id="pfModel">—</span></div>
+      <div class="grow"><span class="ri">💬</span><span class="rt" id="pfStat">—</span></div>
+    </div>
+
+    <div class="card">
+      <h2>备注名</h2>
+      <input id="pfRemark" placeholder="给她起个外号" />
+      <button class="primary" id="pfRemarkSave">保存备注</button>
+    </div>
+
+    <div class="card">
+      <h2>聊天背景</h2>
+      <input type="file" id="pfWallFile" accept="image/*" />
+      <button class="ghost" id="pfWallClear">恢复默认背景</button>
+    </div>
+
+    <button class="ghost danger" id="pfDelete" style="width:100%;">删除好友</button>
+  </div>
+</div>
+
+<div class="view hidden" id="view-wxgroupinfo">
+  <div class="bar">
+    <button class="back" id="giBack">← 返回</button>
+    <div class="title"><div class="t1">群聊设置</div></div>
+  </div>
+  <div class="scroll">
+    <div class="card">
+      <h2>群名称</h2>
+      <input id="giName" placeholder="群名称" />
+      <button class="primary" id="giNameSave">保存群名</button>
+    </div>
+    <div class="card">
+      <h2>群成员</h2>
+      <div id="giMembers" style="display:flex;flex-direction:column;gap:8px;"></div>
+    </div>
+    <div class="card">
+      <h2>群记忆</h2>
+      <div class="hint">群里共同记得的事，每个成员都知道。</div>
+      <button class="primary" id="giMemBtn">🧠 管理群记忆</button>
+    </div>
+    <div class="card">
+      <h2>聊天背景</h2>
+      <input type="file" id="giWallFile" accept="image/*" />
+      <button class="ghost" id="giWallClear">恢复默认背景</button>
+    </div>
+    <button class="ghost danger" id="giDelete" style="width:100%;">解散并删除群聊</button>
+  </div>
+</div>
+
+<div class="view hidden" id="view-wxmemory">
+  <div class="bar">
+    <button class="back" id="mmBack">← 返回</button>
+    <div class="title"><div class="t1" id="mmTitle">她的记忆</div><div class="t2" id="mmCount"></div></div>
+  </div>
+  <div class="scroll">
+    <div class="card">
+      <h2>这些东西 TA 永远不会忘</h2>
+      <div class="hint">
+        每次聊天都会带上，<b>不参与自动压缩</b>，就算聊到一百轮 TA 也记得。<br><br>
+        · <b>手写</b>：把重要的事直接写下来
+        <br>· <b>从聊天里挑</b>：在聊天页<b>长按一条消息</b> → 记住这条，或多选后存入
+        <br>· 每条都可以随时<b>修改或删除</b>
+        <br><br>
+        建议每条 80 字以内，只放事实（生日、喜好、承诺、关系），不要放一时情绪。总共建议不超过 600 字，太长每轮都会多花钱。
+      </div>
+    </div>
+    <div class="card">
+      <h2>新增一条</h2>
+      <textarea id="mmInput" style="min-height:80px;" placeholder="例如：她的猫叫豆豆，是只橘猫，去年冬天捡的"></textarea>
+      <button class="primary" id="mmAdd">记住这条</button>
+      <div class="hint" id="mmHint"></div>
+    </div>
+    <div id="mmList" style="display:flex;flex-direction:column;gap:10px;"></div>
+  </div>
+</div>
+
+<div class="view hidden" id="view-wxalbum">
+  <div class="bar">
+    <button class="back" data-go="home">← 返回</button>
+    <div class="title"><div class="t1">我的相册</div><div class="t2" id="alCount"></div></div>
+    <button class="mini" id="alAdd">＋ 上传</button>
+  </div>
+  <div class="scroll">
+    <div class="card">
+      <h2>存储</h2>
+      <div class="bar-bg" id="alBar"><i style="width:0%"></i></div>
+      <div class="hint" id="alUsage">统计中…</div>
+    </div>
+    <div id="alGrid" class="grid3"></div>
+    <div class="hint" id="alEmpty" style="text-align:center;padding:20px;">还没有照片，点右上角「＋ 上传」</div>
+  </div>
+</div>
+
+<div class="view hidden" id="view-moments">
+  <div class="bar">
+    <button class="back" data-go="wx">← 返回</button>
+    <div class="title"><div class="t1">朋友圈</div><div class="t2" id="momCount"></div></div>
+  </div>
+  <div class="scroll" style="gap:14px;padding:0;">
+    <div class="card" style="margin:14px 14px 0;">
+      <h2>发一条</h2>
+      <textarea id="momInput" style="min-height:80px;" placeholder="今天想说什么…"></textarea>
+      <div class="row-btns">
+        <button class="ghost" id="momPickImg" style="flex:1;">🖼 配张图</button>
+        <button class="primary" id="momPost" style="flex:2;">发表</button>
+      </div>
+      <div id="momPendImg"></div>
+    </div>
+    <div id="momList"></div>
+  </div>
+</div>
+
 <div class="view hidden" id="view-convs">
   <div class="bar">
     <button class="back" data-go="home">←</button>
-    <div class="title">
-      <div class="t1">我的对话</div>
-      <div class="t2" id="convCount"></div>
-    </div>
+    <div class="title"><div class="t1">我的对话</div><div class="t2" id="convCount"></div></div>
     <button class="mini" id="btnNewConv">＋ 新对话</button>
   </div>
-
   <div class="scroll">
     <div id="convList" style="display:flex;flex-direction:column;gap:10px;"></div>
-
     <div class="card hidden" id="aiPick">
       <h2>用哪个 AI 开新对话？</h2>
       <div id="aiPickList" style="display:flex;flex-direction:column;gap:8px;"></div>
@@ -203,111 +536,121 @@
   </div>
 </div>
 
-<!-- ================= 聊天 ================= -->
 <div class="view hidden" id="view-chat">
   <div class="bar">
     <button class="back" data-go="convs">←</button>
-    <div class="title">
-      <div class="t1" id="chatTitle">对话</div>
-      <div class="t2" id="chatSub"></div>
-    </div>
-    <button class="mini" id="btnChar">🎭 角色</button>
+    <div class="title"><div class="t1" id="chatTitle">对话</div><div class="t2" id="chatSub"></div></div>
   </div>
-
+  <div class="tools">
+    <button class="mini" id="btnModel">模型 …</button>
+    <button class="mini" id="btnChar">🎭 角色</button>
+    <button class="mini" id="btnLore">📖 世界书</button>
+    <button class="mini" id="btnCompress">🧠 压缩</button>
+  </div>
   <div class="meta">
     <span id="balanceText">余额：—</span>
-    <span class="grow"></span>
+    <span class="grow2"></span>
     <span id="usageText"></span>
-    <button class="mini" id="btnBalance">刷新余额</button>
+    <button class="mini" id="btnBalance">刷新</button>
   </div>
-
   <div class="chat-list" id="chatList"></div>
-
   <div class="composer">
-    <textarea id="msgInput" rows="1" placeholder="输入消息…"></textarea>
+    <textarea id="msgInput" rows="1" placeholder="说点什么…"></textarea>
     <button id="sendBtn" disabled>发送</button>
   </div>
-
-  <!-- 角色卡选择面板 -->
   <div class="sheet hidden" id="charSheet">
-    <div class="sh-title">这个对话用哪张角色卡？（可以随时关掉）</div>
+    <div class="sh-title">这个对话用哪张角色卡？</div>
     <div id="charSheetList" style="display:flex;flex-direction:column;gap:8px;"></div>
     <button id="charSheetClose">取消</button>
   </div>
+  <div class="sheet hidden" id="loreSheet">
+    <div class="sh-title">勾选后 AI 就能读到这些设定</div>
+    <div id="loreSheetList" style="display:flex;flex-direction:column;gap:8px;"></div>
+    <button id="loreSheetClose">关闭</button>
+  </div>
 </div>
 
-<!-- ================= 角色卡 ================= -->
 <div class="view hidden" id="view-chars">
   <div class="bar">
     <button class="back" data-go="home">← 返回</button>
     <div class="title"><div class="t1">角色卡</div><div class="t2" id="charCount"></div></div>
   </div>
-
   <div class="scroll">
     <div id="charList" style="display:flex;flex-direction:column;gap:10px;"></div>
-
     <div class="card">
       <h2 id="charFormTitle">新建角色卡</h2>
-      <input id="chIcon" placeholder="头像：一个 emoji，例如 🌙（可不填）" />
-      <input id="chName" placeholder="名字，例如 小夜" />
-      <textarea id="chPersona" placeholder="人设 / 设定（这是最关键的一栏）&#10;例如：你是小夜，19 岁，住在海边的小镇上……&#10;说话简短、有点懒散，喜欢在深夜聊天。"></textarea>
-      <textarea id="chGreeting" style="min-height:64px;" placeholder="开场白（新对话时她说的第一句话，可不填）"></textarea>
+      <input id="chIcon" placeholder="头像 emoji，例如 🌙" />
+      <input id="chName" placeholder="名字" />
+      <textarea id="chPersona" placeholder="人设 / 设定"></textarea>
+      <textarea id="chGreeting" style="min-height:64px;" placeholder="开场白"></textarea>
       <div class="row-btns">
         <button class="primary" id="chSave" style="flex:1;">保存</button>
         <button class="ghost" id="chReset">清空</button>
       </div>
     </div>
-
     <div class="card">
-      <h2>导入角色卡</h2>
-      <div class="hint">把角色卡的 JSON 粘到下面（支持 SillyTavern 的 v1 / v2 格式）。</div>
-      <textarea id="importJson" style="min-height:100px;" placeholder='{"name":"小夜","description":"...","first_mes":"..."}'></textarea>
-      <button class="primary" id="btnImport">导入</button>
-      <div class="hint" id="importHint"></div>
+      <h2>导入角色卡 JSON</h2>
+      <input type="file" id="charFile" accept=".json,application/json" />
+      <textarea id="charImportText" style="min-height:80px;" placeholder="或粘贴 JSON"></textarea>
+      <button class="primary" id="charImportBtn">导入</button>
+      <div class="hint" id="charImportHint"></div>
     </div>
   </div>
 </div>
 
-<!-- ================= 创建 AI ================= -->
+<div class="view hidden" id="view-lores">
+  <div class="bar">
+    <button class="back" data-go="home">← 返回</button>
+    <div class="title"><div class="t1">世界书</div><div class="t2" id="loreCount"></div></div>
+  </div>
+  <div class="scroll">
+    <div id="loreList" style="display:flex;flex-direction:column;gap:10px;"></div>
+    <div class="card">
+      <h2 id="loreFormTitle">新建条目</h2>
+      <input id="lrTitle" placeholder="条目名称" />
+      <textarea id="lrContent" style="min-height:150px;" placeholder="条目内容"></textarea>
+      <div class="row-btns">
+        <button class="primary" id="lrSave" style="flex:1;">保存</button>
+        <button class="ghost" id="lrReset">清空</button>
+      </div>
+    </div>
+    <div class="card">
+      <h2>导入世界书</h2>
+      <input type="file" id="lrFile" accept=".json,application/json,.txt" />
+      <textarea id="lrImportText" style="min-height:100px;" placeholder="或粘贴 JSON"></textarea>
+      <button class="primary" id="lrImportBtn">导入</button>
+      <div class="hint" id="lrImportHint"></div>
+    </div>
+  </div>
+</div>
+
 <div class="view hidden" id="view-models">
   <div class="bar">
     <button class="back" data-go="home">← 返回</button>
     <div class="title"><div class="t1">我的 AI</div></div>
   </div>
-
   <div class="scroll">
     <div id="aiList" style="display:flex;flex-direction:column;gap:10px;"></div>
-
     <div class="card">
       <h2 id="formTitle">新建 AI</h2>
-
       <div class="presets">
-        <button data-preset="sf">一键填硅基流动</button>
-        <button data-preset="ds">一键填 DeepSeek</button>
+        <button data-preset="sf">填硅基流动</button>
+        <button data-preset="ds">填 DeepSeek</button>
       </div>
-
-      <button class="mini" id="btnModels">查询这个 Key 能用哪些模型</button>
+      <button class="mini" id="btnModels">查询可用模型</button>
       <div class="hint" id="modelListHint"></div>
-
-      <input id="aiName"  placeholder="名字（随便起）" />
+      <input id="aiName"  placeholder="名字" />
       <input id="aiBase"  placeholder="Base URL" autocapitalize="off" autocorrect="off" spellcheck="false" />
-      <input id="aiKey"   placeholder="API Key（sk-...）" autocapitalize="off" autocorrect="off" spellcheck="false" />
-      <input id="aiModel" placeholder="模型名" autocapitalize="off" autocorrect="off" spellcheck="false" />
-
+      <input id="aiKey"   placeholder="API Key" autocapitalize="off" autocorrect="off" spellcheck="false" />
+      <input id="aiModel" placeholder="默认模型名" autocapitalize="off" autocorrect="off" spellcheck="false" />
       <div class="row-btns">
         <button class="primary" id="aiSave" style="flex:1;">保存</button>
         <button class="ghost" id="aiReset">清空</button>
-      </div>
-
-      <div class="hint">
-        这些信息只存在这台手机本地，不会上传到任何服务器。<br>
-        余额显示目前支持硅基流动和 DeepSeek。
       </div>
     </div>
   </div>
 </div>
 
-<!-- ================= 你好 ================= -->
 <div class="view hidden" id="view-hello">
   <div class="bar">
     <button class="back" data-go="home">← 返回</button>
@@ -316,935 +659,2705 @@
   <div class="content">（这个页面还没做，先留着）</div>
 </div>
 
+<div class="sheet hidden" id="dynSheet">
+  <div class="sh-title" id="dynTitle"></div>
+  <div id="dynBody" style="display:flex;flex-direction:column;gap:8px;"></div>
+  <button id="dynClose">关闭</button>
+</div>
+
+<div id="memBar" class="hidden">
+  <button id="memCancel">取消</button>
+  <button id="memDirect">直接填入</button>
+  <button id="memSum" class="primary">压缩填入</button>
+</div>
+
+<div class="overlay hidden" id="overlay">
+  <div class="modal">
+    <div class="m-title" id="mTitle">提示</div>
+    <div class="m-text" id="mText"></div>
+    <textarea id="mInput" class="hidden" style="min-height:110px;"></textarea>
+    <input id="mSingle" class="hidden" />
+    <div class="m-actions">
+      <button class="ghost" id="mCancel">取消</button>
+      <button class="primary" id="mOk">确定</button>
+    </div>
+  </div>
+</div>
+
+<div class="overlay hidden" id="cropOverlay">
+  <div class="modal">
+    <div class="m-title">调整头像</div>
+    <div class="m-text" style="font-size:12px;">拖动移动，滑块缩放</div>
+    <div id="cropView"><img id="cropImg" alt="" /></div>
+    <input type="range" id="cropZoom" min="1" max="4" step="0.01" value="1" />
+    <div class="m-actions">
+      <button class="ghost" id="cropCancel">取消</button>
+      <button class="primary" id="cropOk">确定</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
 <script>
-/* ==================================================================
-   0. 本地存储
-   ================================================================== */
 var STORE = {
-  get: function(key, def){
-    try{ var s = localStorage.getItem(key); return s === null ? def : JSON.parse(s); }
-    catch(e){ return def; }
+  get: function(k, d){
+    try{ var s=localStorage.getItem(k); return s===null?d:JSON.parse(s); }catch(e){ return d; }
   },
-  set: function(key, val){
-    try{ localStorage.setItem(key, JSON.stringify(val)); }
-    catch(e){ console.warn('本地存储写不进去了', e); }
+  set: function(k, v){
+    try{ localStorage.setItem(k, JSON.stringify(v)); return true; }catch(e){ return false; }
   }
 };
 
-/* ==================================================================
-   1. 数据
-   AIS   : [{id,name,baseUrl,apiKey,model}]
-   CHARS : [{id,icon,name,persona,greeting}]
-   CONVS : [{id,aiId,charId,charOn,title,createdAt,updatedAt,messages:[...]}]
-   ================================================================== */
-var AIS   = STORE.get('ais', []);
-var CHARS = STORE.get('chars', []);
-var CUR_AI = STORE.get('currentAiId', '');
-var CONVS  = STORE.get('convs', null);
-var CUR_CONV = STORE.get('currentConvId', '');
-var busy = false;
+var overlay=document.getElementById('overlay'), mTitle=document.getElementById('mTitle'),
+    mText=document.getElementById('mText'), mInput=document.getElementById('mInput'),
+    mSingle=document.getElementById('mSingle'), mOk=document.getElementById('mOk'),
+    mCancel=document.getElementById('mCancel'), mCb=null;
 
-/* 老版本迁移：msgs → convs */
-if (!CONVS){
-  CONVS = [];
-  var oldMsgs = STORE.get('msgs', {});
-  for (var oldAiId in oldMsgs){
-    var arr = oldMsgs[oldAiId];
-    if (arr && arr.length){
-      var firstUser = '';
-      for (var k = 0; k < arr.length; k++){
-        if (arr[k].role === 'user'){ firstUser = arr[k].content || ''; break; }
+function showModal(o){
+  mTitle.textContent=o.title||'提示';
+  mText.textContent=o.text||'';
+  mText.classList.toggle('hidden', !o.text);
+  if(o.multi!==undefined){ mInput.value=o.multi; mInput.classList.remove('hidden'); } else mInput.classList.add('hidden');
+  if(o.single!==undefined){ mSingle.value=o.single; mSingle.classList.remove('hidden'); } else mSingle.classList.add('hidden');
+  mCancel.classList.toggle('hidden', o.noCancel===true);
+  mOk.textContent=o.okText||'确定';
+  mCb=o.onOk||null;
+  overlay.classList.remove('hidden');
+}
+mCancel.addEventListener('click', function(){ overlay.classList.add('hidden'); mCb=null; });
+mOk.addEventListener('click', function(){
+  var cb=mCb, v=mInput.classList.contains('hidden')?null:mInput.value,
+      s=mSingle.classList.contains('hidden')?null:mSingle.value;
+  overlay.classList.add('hidden'); mCb=null;
+  if(cb) cb(v,s);
+});
+
+var toastEl=document.getElementById('toast'), tt=null;
+function toast(msg){
+  toastEl.textContent=msg; toastEl.classList.add('show');
+  clearTimeout(tt); tt=setTimeout(function(){ toastEl.classList.remove('show'); },1900);
+}
+
+var dynSheet=document.getElementById('dynSheet'), dynTitle=document.getElementById('dynTitle'),
+    dynBody=document.getElementById('dynBody');
+document.getElementById('dynClose').addEventListener('click', function(){ dynSheet.classList.add('hidden'); });
+
+function sheetOpen(title, buttons){
+  dynTitle.textContent=title||'';
+  dynBody.innerHTML='';
+  (buttons||[]).forEach(function(b){
+    var el=document.createElement('button');
+    el.textContent=b.label;
+    if(b.on) el.className='on';
+    if(b.cls) el.className=b.cls;
+    el.addEventListener('click', function(){ if(b.fn) b.fn(el); });
+    dynBody.appendChild(el);
+  });
+  dynSheet.classList.remove('hidden');
+  return dynBody;
+}
+function sheetClose(){ dynSheet.classList.add('hidden'); }
+
+/* ============ IndexedDB ============ */
+var IDB={
+  db:null, failed:false,
+  open:function(cb){
+    if(IDB.db) return cb(IDB.db);
+    if(IDB.failed) return cb(null);
+    try{
+      if(typeof indexedDB==='undefined'){ IDB.failed=true; return cb(null); }
+      var req=indexedDB.open('dwc_img',1);
+      req.onupgradeneeded=function(e){
+        var db=e.target.result;
+        if(!db.objectStoreNames.contains('imgs')) db.createObjectStore('imgs',{keyPath:'id'});
+      };
+      req.onsuccess=function(e){ IDB.db=e.target.result; cb(IDB.db); };
+      req.onerror=function(){ IDB.failed=true; cb(null); };
+      req.onblocked=function(){ cb(null); };
+    }catch(e){ IDB.failed=true; cb(null); }
+  },
+  put:function(rec,cb){
+    IDB.open(function(db){
+      if(!db){ if(cb) cb(false); return; }
+      try{
+        var t=db.transaction('imgs','readwrite');
+        t.objectStore('imgs').put(rec);
+        t.oncomplete=function(){ if(cb) cb(true); };
+        t.onerror=function(){ if(cb) cb(false); };
+      }catch(e){ if(cb) cb(false); }
+    });
+  },
+  all:function(cb){
+    IDB.open(function(db){
+      if(!db) return cb([]);
+      try{
+        var t=db.transaction('imgs','readonly');
+        var r=t.objectStore('imgs').getAll();
+        r.onsuccess=function(){ cb(r.result||[]); };
+        r.onerror=function(){ cb([]); };
+      }catch(e){ cb([]); }
+    });
+  },
+  del:function(id,cb){
+    IDB.open(function(db){
+      if(!db){ if(cb) cb(); return; }
+      try{
+        var t=db.transaction('imgs','readwrite');
+        t.objectStore('imgs').delete(id);
+        t.oncomplete=function(){ if(cb) cb(); };
+      }catch(e){ if(cb) cb(); }
+    });
+  }
+};
+
+var ALBUM=[], ALBUM_MAP={}, albumReady=false, legacyImgs=[];
+function imgSrc(id){ var r=ALBUM_MAP[id]; return r?r.data:''; }
+function albumLoad(cb){
+  IDB.all(function(list){
+    if(!Array.isArray(list)) list=[];
+    list.sort(function(a,b){ return b.ts-a.ts; });
+    ALBUM=list; ALBUM_MAP={};
+    list.forEach(function(x){ ALBUM_MAP[x.id]=x; });
+    albumReady=true;
+    if(cb) cb();
+  });
+}
+function importLegacyImages(cb){
+  if(!legacyImgs.length){ if(cb) cb(); return; }
+  var i=0;
+  function next(){
+    if(i>=legacyImgs.length){ STORE.set('wx',WX); if(cb) cb(); return; }
+    var it=legacyImgs[i++];
+    var id='im_old_'+Date.now()+'_'+i;
+    var rec={id:id, data:it.data, desc:'', ts:Date.now(), size:dataUrlBytes(it.data)};
+    IDB.put(rec, function(ok){
+      if(ok){ it.img.imgId=id; ALBUM.push(rec); ALBUM_MAP[id]=rec; }
+      next();
+    });
+  }
+  next();
+}
+function fmtBytes(n){
+  n=n||0;
+  if(n<1024) return n+' B';
+  if(n<1048576) return (n/1024).toFixed(1)+' KB';
+  return (n/1048576).toFixed(2)+' MB';
+}
+
+/* ============ 裁剪 / 压缩 ============ */
+var cropOverlay=document.getElementById('cropOverlay'), cropView=document.getElementById('cropView'),
+    cropImg=document.getElementById('cropImg'), cropZoom=document.getElementById('cropZoom');
+var cropState={base:1,zoom:1,ox:0,oy:0,w:0,h:0,img:null,cb:null};
+
+function openCropper(dataUrl, cb){
+  cropImg.onload=function(){
+    var vw=cropView.clientWidth, vh=cropView.clientHeight;
+    var base=Math.max(vw/cropImg.naturalWidth, vh/cropImg.naturalHeight);
+    cropState={base:base,zoom:1,ox:(vw-cropImg.naturalWidth*base)/2,
+      oy:(vh-cropImg.naturalHeight*base)/2,w:vw,h:vh,img:cropImg,cb:cb};
+    cropZoom.value=1; cropApply();
+    cropOverlay.classList.remove('hidden');
+  };
+  cropImg.src=dataUrl;
+}
+function cropApply(){
+  var d=cropState.base*cropState.zoom;
+  var dw=cropState.img.naturalWidth*d, dh=cropState.img.naturalHeight*d;
+  cropState.ox=Math.min(0, Math.max(cropState.w-dw, cropState.ox));
+  cropState.oy=Math.min(0, Math.max(cropState.h-dh, cropState.oy));
+  cropImg.style.width=dw+'px'; cropImg.style.height=dh+'px';
+  cropImg.style.transform='translate('+cropState.ox+'px,'+cropState.oy+'px)';
+}
+var dragging=false,lx=0,ly=0;
+cropView.addEventListener('touchstart',function(e){ dragging=true; lx=e.touches[0].clientX; ly=e.touches[0].clientY; },{passive:true});
+cropView.addEventListener('touchmove',function(e){
+  if(!dragging) return;
+  cropState.ox+=e.touches[0].clientX-lx; cropState.oy+=e.touches[0].clientY-ly;
+  lx=e.touches[0].clientX; ly=e.touches[0].clientY; cropApply(); e.preventDefault();
+},{passive:false});
+cropView.addEventListener('touchend',function(){ dragging=false; });
+cropZoom.addEventListener('input',function(){
+  var old=cropState.base*cropState.zoom; cropState.zoom=parseFloat(cropZoom.value);
+  var neu=cropState.base*cropState.zoom;
+  cropState.ox=cropState.w/2-(cropState.w/2-cropState.ox)*(neu/old);
+  cropState.oy=cropState.h/2-(cropState.h/2-cropState.oy)*(neu/old);
+  cropApply();
+});
+document.getElementById('cropCancel').addEventListener('click',function(){ cropOverlay.classList.add('hidden'); });
+document.getElementById('cropOk').addEventListener('click',function(){
+  var d=cropState.base*cropState.zoom;
+  var sx=-cropState.ox/d, sy=-cropState.oy/d, sw=cropState.w/d;
+  var cv=document.createElement('canvas'); cv.width=220; cv.height=220;
+  cv.getContext('2d').drawImage(cropState.img,sx,sy,sw,sw,0,0,220,220);
+  var out=cv.toDataURL('image/jpeg',0.82);
+  cropOverlay.classList.add('hidden');
+  if(cropState.cb) cropState.cb(out);
+});
+
+function compressImage(file, maxSize, q, cb){
+  var url=URL.createObjectURL(file), img=new Image();
+  img.onload=function(){
+    var s=Math.min(maxSize/img.width, maxSize/img.height, 1);
+    var w=Math.round(img.width*s), h=Math.round(img.height*s);
+    var cv=document.createElement('canvas'); cv.width=w; cv.height=h;
+    cv.getContext('2d').drawImage(img,0,0,w,h);
+    URL.revokeObjectURL(url);
+    cb(cv.toDataURL('image/jpeg', q));
+  };
+  img.onerror=function(){ URL.revokeObjectURL(url); toast('这张图读不了'); };
+  img.src=url;
+}
+function pickFile(accept, cb){
+  var inp=document.createElement('input'); inp.type='file'; inp.accept=accept;
+  inp.addEventListener('change', function(){ var f=inp.files&&inp.files[0]; if(f) cb(f); });
+  inp.click();
+}
+function dataUrlBytes(u){
+  if(!u) return 0;
+  var i=u.indexOf(',');
+  return Math.round((u.length-i-1)*0.75);
+}
+
+/* ============ 数据 ============ */
+var AIS=STORE.get('ais',[]); if(!Array.isArray(AIS)) AIS=[];
+var CHARS=STORE.get('chars',[]); if(!Array.isArray(CHARS)) CHARS=[];
+var LORES=STORE.get('lores',[]); if(!Array.isArray(LORES)) LORES=[];
+var CUR_AI=STORE.get('currentAiId',''), CONVS=STORE.get('convs',null), CUR_CONV=STORE.get('currentConvId','');
+var AUTO_COMPRESS=STORE.get('autoCompress',true);
+
+var WX=STORE.get('wx',null);
+if(!WX || typeof WX!=='object' || Array.isArray(WX)){
+  WX={ me:{name:'我',avatar:''}, contacts:[], chats:[], moments:[] };
+}
+if(!WX.me || typeof WX.me!=='object') WX.me={name:'我',avatar:''};
+if(!Array.isArray(WX.contacts)) WX.contacts=[];
+if(!Array.isArray(WX.chats)) WX.chats=[];
+if(!Array.isArray(WX.moments)) WX.moments=[];
+
+/* 迁移：修正旧图片消息（曾经把 base64 当成了文字） */
+var needSave=false;
+WX.chats.forEach(function(ch){
+  if(!ch || typeof ch!=='object') return;
+  if(!Array.isArray(ch.messages)) ch.messages=[];
+  if(ch.pinned===undefined) ch.pinned=false;
+  if(ch.wallpaper===undefined) ch.wallpaper='';
+  if(ch.model===undefined) ch.model='';
+  if(typeof ch.summary!=='string') ch.summary='';
+  if(typeof ch.summaryUpTo!=='number') ch.summaryUpTo=0;
+  if(!Array.isArray(ch.memory)) ch.memory=[];
+
+  ch.messages.forEach(function(m){
+    if(!m||typeof m!=='object') return;
+    if(m.from==='them'){ m.from=ch.contactId||'me'; needSave=true; }
+
+    var raw='';
+    if(m.type==='image'){
+      if(typeof m.content==='string' && m.content.indexOf('data:image')===0) raw=m.content;
+      else if(typeof m.text==='string' && m.text.indexOf('data:image')===0) raw=m.text;
+      if(raw){
+        m.img={imgId:'', desc:'', visible:false};
+        legacyImgs.push({img:m.img, data:raw});
+        m.text='';
+        delete m.type; delete m.content;
+        needSave=true;
+        return;
       }
-      var now0 = Date.now();
-      CONVS.push({
-        id: 'cv_' + now0 + '_' + oldAiId,
-        aiId: oldAiId,
-        charId: '', charOn: false,
-        title: firstUser ? firstUser.slice(0, 16) : '旧对话',
-        createdAt: now0, updatedAt: now0,
-        messages: arr
-      });
+      delete m.type; needSave=true;
+    }
+    if(typeof m.text!=='string'){
+      if(typeof m.content==='string'){ m.text=m.content; delete m.content; }
+      else m.text='';
+      needSave=true;
+    }
+    if(m.img===undefined && typeof m.content==='string' && m.content.indexOf('data:image')===0){
+      m.img={imgId:'', desc:'', visible:false};
+      legacyImgs.push({img:m.img, data:m.content});
+      m.text=''; delete m.content; needSave=true;
+    }
+  });
+});
+WX.contacts.forEach(function(c){
+  if(!c||typeof c!=='object') return;
+  if(!Array.isArray(c.memory)) c.memory=[];
+  if(!Array.isArray(c.loreIds)) c.loreIds=[];
+});
+WX.moments.forEach(function(m){
+  if(!m||typeof m!=='object') return;
+  if(!Array.isArray(m.comments)) m.comments=[];
+  if(!Array.isArray(m.likes)) m.likes=[];
+  if(m.img===undefined) m.img=null;
+  if(typeof m.text!=='string') m.text='';
+});
+if(needSave) STORE.set('wx',WX);
+
+if(!Array.isArray(CONVS)){
+  CONVS=[]; var om=STORE.get('msgs',{});
+  if(om&&typeof om==='object'){
+    for(var oa in om){
+      var ar=om[oa];
+      if(ar&&ar.length){
+        var fu='';
+        for(var z=0;z<ar.length;z++){ if(ar[z]&&ar[z].role==='user'){ fu=ar[z].content||''; break; } }
+        var n0=Date.now();
+        CONVS.push({id:'cv_'+n0+'_'+oa,aiId:oa,charId:'',charOn:false,loreIds:[],model:'',
+          title:fu?fu.slice(0,16):'旧对话',createdAt:n0,updatedAt:n0,messages:ar,
+          summary:'',summaryUpTo:0});
+      }
     }
   }
-  STORE.set('convs', CONVS);
+  STORE.set('convs',CONVS);
 }
+CONVS.forEach(function(c){
+  if(!c||typeof c!=='object') return;
+  if(!Array.isArray(c.messages)) c.messages=[];
+  if(!Array.isArray(c.loreIds)) c.loreIds=[];
+  if(c.charOn===undefined) c.charOn=false;
+  if(c.model===undefined) c.model='';
+  if(typeof c.summary!=='string') c.summary='';
+  if(typeof c.summaryUpTo!=='number') c.summaryUpTo=0;
+});
 
-function saveAis(){ STORE.set('ais', AIS); }
-function saveChars(){ STORE.set('chars', CHARS); }
-function saveConvs(){ STORE.set('convs', CONVS); }
+function saveAis(){STORE.set('ais',AIS);}
+function saveChars(){STORE.set('chars',CHARS);}
+function saveLores(){STORE.set('lores',LORES);}
+function saveConvs(){STORE.set('convs',CONVS);}
+function saveWX(){ if(!STORE.set('wx',WX)) toast('本地存储满了，先去相册删点东西'); }
 
-function aiById(id){
-  for (var i = 0; i < AIS.length; i++) if (AIS[i].id === id) return AIS[i];
-  return null;
-}
-function charById(id){
-  for (var i = 0; i < CHARS.length; i++) if (CHARS[i].id === id) return CHARS[i];
-  return null;
-}
-function convById(id){
-  for (var i = 0; i < CONVS.length; i++) if (CONVS[i].id === id) return CONVS[i];
-  return null;
-}
-function currentConv(){ return convById(CUR_CONV); }
+function aiById(id){for(var i=0;i<AIS.length;i++)if(AIS[i]&&AIS[i].id===id)return AIS[i];return null;}
+function charById(id){for(var i=0;i<CHARS.length;i++)if(CHARS[i]&&CHARS[i].id===id)return CHARS[i];return null;}
+function loreById(id){for(var i=0;i<LORES.length;i++)if(LORES[i]&&LORES[i].id===id)return LORES[i];return null;}
+function convById(id){for(var i=0;i<CONVS.length;i++)if(CONVS[i]&&CONVS[i].id===id)return CONVS[i];return null;}
+function currentConv(){return convById(CUR_CONV);}
+function wxc(id){for(var i=0;i<WX.contacts.length;i++)if(WX.contacts[i]&&WX.contacts[i].id===id)return WX.contacts[i];return null;}
+function wxChatById(id){for(var i=0;i<WX.chats.length;i++)if(WX.chats[i]&&WX.chats[i].id===id)return WX.chats[i];return null;}
+function cName(c){ return c ? (c.remark || c.name || '未命名') : '某人'; }
 
-/* ==================================================================
-   2. 页面切换
-   ================================================================== */
-var views = {
-  home:   document.getElementById('view-home'),
-  convs:  document.getElementById('view-convs'),
-  chat:   document.getElementById('view-chat'),
-  chars:  document.getElementById('view-chars'),
-  models: document.getElementById('view-models'),
-  hello:  document.getElementById('view-hello')
+function timeText(t){
+  t=t||Date.now();
+  var d=Date.now()-t;
+  if(d<60000) return '刚刚';
+  if(d<3600000) return Math.floor(d/60000)+' 分钟前';
+  if(d<86400000) return Math.floor(d/3600000)+' 小时前';
+  var dt=new Date(t); return (dt.getMonth()+1)+'/'+dt.getDate();
+}
+function sleep(ms){ return new Promise(function(r){ setTimeout(r, ms); }); }
+
+/* ============ 路由 ============ */
+var VIEW_ALIAS={ album:'wxalbum', memory:'wxmemory', 'wx-album':'wxalbum' };
+var views={
+  home:document.getElementById('view-home'), wx:document.getElementById('view-wx'),
+  wxchat:document.getElementById('view-wxchat'), wxcontact:document.getElementById('view-wxcontact'),
+  wxprofile:document.getElementById('view-wxprofile'), wxgroupinfo:document.getElementById('view-wxgroupinfo'),
+  wxmemory:document.getElementById('view-wxmemory'), wxalbum:document.getElementById('view-wxalbum'),
+  moments:document.getElementById('view-moments'),
+  convs:document.getElementById('view-convs'), chat:document.getElementById('view-chat'),
+  chars:document.getElementById('view-chars'), lores:document.getElementById('view-lores'),
+  models:document.getElementById('view-models'), hello:document.getElementById('view-hello')
 };
-
-function goto(name){
-  for (var k in views){ if (views[k]) views[k].classList.add('hidden'); }
-  if (views[name]) views[name].classList.remove('hidden');
-
-  if (name === 'convs')  renderConvList();
-  if (name === 'chars')  renderCharList();
-  if (name === 'models') renderAiList();
-  if (name === 'chat')   openChat();
+function goto(n){
+  if(VIEW_ALIAS[n]) n=VIEW_ALIAS[n];
+  if(!views[n]){ toast('页面不存在：'+n); return; }
+  for(var k in views){ if(views[k]) views[k].classList.add('hidden'); }
+  views[n].classList.remove('hidden');
+  if(n==='wx') renderWx();
+  if(n==='wxchat') renderWxChat();
+  if(n==='moments') renderMoments();
+  if(n==='convs') renderConvList();
+  if(n==='chars') renderCharList();
+  if(n==='lores') renderLoreList();
+  if(n==='models') renderAiList();
+  if(n==='chat') openChat();
+  if(n==='wxalbum') renderAlbum();
+  if(n==='wxmemory') renderMemory();
+}
+var gb=document.querySelectorAll('[data-go]');
+for(var i=0;i<gb.length;i++){
+  (function(el){
+    el.addEventListener('click', function(){ goto(el.getAttribute('data-go')); });
+  })(gb[i]);
 }
 
-var gotoBtns = document.querySelectorAll('[data-go]');
-for (var i = 0; i < gotoBtns.length; i++){
-  gotoBtns[i].addEventListener('click', function(){
-    goto(this.getAttribute('data-go'));
+/* ============ 网络 ============ */
+function apiBase(b){
+  b=String(b||'').trim().replace(/\/+$/,'');
+  return /\/v\d+$/.test(b)?b:b+'/v1';
+}
+function chatUrl(b){ return apiBase(b)+'/chat/completions'; }
+
+async function streamOnce(ai, model, messages, onUpdate){
+  var ctrl=null, tid=null;
+  if(window.AbortController){
+    ctrl=new AbortController();
+    tid=setTimeout(function(){ try{ ctrl.abort(); }catch(e){} }, 120000);
+  }
+  var opt={
+    method:'POST',
+    headers:{'Content-Type':'application/json','Authorization':'Bearer '+ai.apiKey},
+    body:JSON.stringify({model:model,messages:messages,stream:true,stream_options:{include_usage:true}})
+  };
+  if(ctrl) opt.signal=ctrl.signal;
+
+  var res;
+  try{ res=await fetch(chatUrl(ai.baseUrl), opt); }
+  finally{ if(tid) clearTimeout(tid); }
+
+  if(!res.ok){ var et=await res.text(); throw new Error('HTTP '+res.status+' — '+et.slice(0,150)); }
+  if(!res.body||!res.body.getReader) throw new Error('这个环境不支持流式读取');
+
+  var rd=res.body.getReader(), dec=new TextDecoder('utf-8');
+  var buf='', full='', reason='', usage=null;
+  while(true){
+    var st=await rd.read(); if(st.done) break;
+    buf+=dec.decode(st.value,{stream:true});
+    var lines=buf.split('\n'); buf=lines.pop();
+    for(var j=0;j<lines.length;j++){
+      var ln=lines[j].trim();
+      if(ln.indexOf('data:')!==0) continue;
+      var pl=ln.slice(5).trim();
+      if(!pl||pl==='[DONE]') continue;
+      var ck; try{ ck=JSON.parse(pl); }catch(e){ continue; }
+      if(ck.usage) usage=ck.usage;
+      var c0=ck.choices&&ck.choices[0], dl=c0&&c0.delta;
+      if(!dl) continue;
+      if(dl.reasoning_content){ reason+=dl.reasoning_content; if(onUpdate) onUpdate(full,true); }
+      if(dl.content){ full+=dl.content; if(onUpdate) onUpdate(full,false); }
+    }
+  }
+  if(!full&&reason) full=reason;
+  return {content:full, usage:usage};
+}
+
+async function ensureModels(ai){
+  var cached=STORE.get('models_'+ai.id,null);
+  if(cached&&Array.isArray(cached)) return cached;
+  try{
+    var r=await fetch(apiBase(ai.baseUrl)+'/models',{headers:{Authorization:'Bearer '+ai.apiKey}});
+    var raw=await r.text();
+    if(!r.ok) throw new Error('x');
+    var j=JSON.parse(raw), a=j.data||j.models||[];
+    var names=a.map(function(m){return m.id||m.name||m;});
+    if(!names.length) throw new Error('x');
+    STORE.set('models_'+ai.id,names); return names;
+  }catch(e){
+    var one=[ai.model]; STORE.set('models_'+ai.id,one); return one;
+  }
+}
+function pickModel(aiId, current, cb){
+  var ai=aiById(aiId);
+  if(!ai){ toast('没有可用的 AI'); return; }
+  sheetOpen('加载中…', [{label:'稍等…'}]);
+  ensureModels(ai).then(function(list){
+    sheetOpen('选择模型', list.map(function(m){
+      return { label:(m===current?'✅ ':'')+m, on:(m===current),
+        fn:function(){ sheetClose(); cb(m); } };
+    }));
   });
 }
 
-/* ==================================================================
-   3. 会话列表
-   ================================================================== */
-var convList   = document.getElementById('convList');
-var convCount  = document.getElementById('convCount');
-var aiPick     = document.getElementById('aiPick');
-var aiPickList = document.getElementById('aiPickList');
-
-function timeText(t){
-  var d = Date.now() - t;
-  if (d < 60000) return '刚刚';
-  if (d < 3600000) return Math.floor(d / 60000) + ' 分钟前';
-  if (d < 86400000) return Math.floor(d / 3600000) + ' 小时前';
-  var dt = new Date(t);
-  return (dt.getMonth() + 1) + '/' + dt.getDate();
+function balanceUrlOf(raw){
+  var b=String(raw||'').toLowerCase();
+  if(b.indexOf('siliconflow')>=0) return apiBase(raw)+'/user/info';
+  if(b.indexOf('deepseek')>=0) return apiBase(raw).replace(/\/v\d+$/,'')+'/user/balance';
+  return null;
+}
+function parseBalance(j){
+  if(j&&j.data&&j.data.totalBalance!==undefined) return '¥'+j.data.totalBalance;
+  if(j&&j.balance_infos&&j.balance_infos.length){
+    var b=j.balance_infos[0];
+    var v=b.total_balance||b.granted_balance||'?';
+    return (/[a-z]/i.test(b.currency||'')?b.currency+' ':'¥')+v;
+  }
+  return null;
+}
+async function fetchBalance(ai){
+  if(!ai) return '没绑定 AI';
+  var url=balanceUrlOf(ai.baseUrl);
+  if(!url) return '该服务不支持查询';
+  var ctrl=null,tid=null;
+  if(window.AbortController){
+    ctrl=new AbortController();
+    tid=setTimeout(function(){ try{ ctrl.abort(); }catch(e){} }, 8000);
+  }
+  try{
+    var opt={headers:{Authorization:'Bearer '+ai.apiKey}};
+    if(ctrl) opt.signal=ctrl.signal;
+    var res=await fetch(url,opt);
+    var raw=await res.text();
+    if(!res.ok) return 'Key 无效或服务不可用';
+    var v=parseBalance(JSON.parse(raw));
+    return v||'没认出来';
+  }catch(e){
+    if(e&&e.name==='AbortError') return '查询超时，点刷新重试';
+    return '查询失败（网络）';
+  }finally{ if(tid) clearTimeout(tid); }
 }
 
-function renderConvList(){
-  aiPick.classList.add('hidden');
-  convList.innerHTML = '';
+/* ============ 相册 ============ */
+var alGrid=document.getElementById('alGrid'), alEmpty=document.getElementById('alEmpty'),
+    alCount=document.getElementById('alCount'), alUsage=document.getElementById('alUsage'),
+    alBar=document.getElementById('alBar');
 
-  var list = CONVS.slice().sort(function(a, b){ return b.updatedAt - a.updatedAt; });
-  convCount.textContent = list.length ? ('共 ' + list.length + ' 个对话') : '还没有对话';
+function renderAlbum(){
+  alGrid.innerHTML='';
+  alCount.textContent=ALBUM.length?('共 '+ALBUM.length+' 张'):'';
+  alEmpty.classList.toggle('hidden', ALBUM.length>0);
+  alEmpty.textContent = albumReady ? '还没有照片，点右上角「＋ 上传」' : '正在读取相册…';
+  ALBUM.forEach(function(rec){
+    var cell=document.createElement('div'); cell.className='cell';
+    var im=document.createElement('img'); im.src=rec.data; cell.appendChild(im);
+    if(rec.desc){
+      var cap=document.createElement('div'); cap.className='cap'; cap.textContent=rec.desc; cell.appendChild(cap);
+    }
+    cell.addEventListener('click', function(){ openAlbumItem(rec.id); });
+    alGrid.appendChild(cell);
+  });
+  updateStorageBar();
+}
 
-  if (!list.length){
-    var t = document.createElement('div');
-    t.className = 'tip';
-    t.textContent = '点右上角「＋ 新对话」开始吧';
-    convList.appendChild(t);
-    return;
+function openAlbumItem(id){
+  var rec=ALBUM_MAP[id]; if(!rec) return;
+  var body=sheetOpen('照片', [
+    { label:'✏️ 编辑描述', fn:function(){
+        sheetClose();
+        showModal({title:'这张图是什么', text:'写一句描述。发朋友圈/聊天时选了"AI 看得见"，AI 读到的就是这句话。',
+          multi:rec.desc||'', okText:'保存', onOk:function(v){
+            if(v===null) return;
+            rec.desc=(v||'').trim();
+            IDB.put(rec, function(){ renderAlbum(); toast('已保存'); });
+          }});
+      }},
+    { label:'🗑 删除这张图', cls:'danger', fn:function(){ sheetClose(); tryDeleteImage(id); }}
+  ]);
+  var wr=document.createElement('div');
+  wr.style.cssText='border-radius:16px;overflow:hidden;';
+  var im=document.createElement('img');
+  im.src=rec.data; im.style.cssText='width:100%;display:block;';
+  wr.appendChild(im); body.insertBefore(wr, body.firstChild);
+
+  var info=document.createElement('div'); info.className='hint';
+  info.textContent=(rec.desc?('描述：'+rec.desc):'还没有描述')+' · '+fmtBytes(rec.size||0)+' · '+timeText(rec.ts);
+  body.insertBefore(info, body.children[1]);
+}
+
+function refCountOf(imgId){
+  if(!imgId) return {chat:0, mom:0};
+  var chat=0, mom=0;
+  WX.chats.forEach(function(ch){
+    (ch.messages||[]).forEach(function(m){ if(m&&m.img&&m.img.imgId===imgId) chat++; });
+  });
+  WX.moments.forEach(function(m){ if(m&&m.img&&m.img.imgId===imgId) mom++; });
+  return {chat:chat, mom:mom};
+}
+function tryDeleteImage(id){
+  var r=refCountOf(id);
+  var txt='';
+  if(r.chat||r.mom){
+    txt='这张图已经被用了：';
+    if(r.mom) txt+=r.mom+' 条朋友圈';
+    if(r.mom&&r.chat) txt+='、';
+    if(r.chat) txt+=r.chat+' 条消息';
+    txt+='。\n\n删掉之后，那些地方会显示「图片已删除」，点一下还能看到描述。AI 那边不受影响。';
+  }
+  showModal({
+    title:'删除照片',
+    text:txt||'确定删除这张照片？',
+    okText:'删除',
+    onOk:function(){
+      IDB.del(id, function(){
+        ALBUM=ALBUM.filter(function(x){return x.id!==id;});
+        delete ALBUM_MAP[id];
+        renderAlbum();
+        toast('已删除');
+      });
+    }
+  });
+}
+
+function updateStorageBar(){
+  var albumBytes=ALBUM.reduce(function(s,x){ return s+(x.size||0); },0);
+  var lsBytes=0;
+  try{
+    for(var i=0;i<localStorage.length;i++){
+      var k=localStorage.key(i);
+      lsBytes+=(k.length+(localStorage.getItem(k)||'').length)*2;
+    }
+  }catch(e){}
+  function paint(quota){
+    var used=albumBytes+lsBytes;
+    var pct=quota?Math.min(100, used/quota*100):0;
+    var el=alBar.querySelector('i'); if(!el) return;
+    el.style.width=(quota?Math.max(2,pct):8)+'%';
+    alBar.classList.toggle('warn', pct>80);
+    alUsage.textContent='已用 '+fmtBytes(used)+'（相册 '+fmtBytes(albumBytes)+'，文字数据 '+fmtBytes(lsBytes)+'）'
+      +(quota?(' / 可用约 '+fmtBytes(quota)):' / 可用空间未知')
+      +(pct>80?'　⚠️ 快满了':'');
+  }
+  if(navigator.storage&&navigator.storage.estimate){
+    navigator.storage.estimate().then(function(e){ paint(e.quota||0); }).catch(function(){ paint(0); });
+  }else paint(0);
+}
+
+document.getElementById('alAdd').addEventListener('click', function(){
+  pickFile('image/*', function(f){
+    compressImage(f, 1000, 0.65, function(url){
+      showModal({
+        title:'这张图是什么？',
+        text:'写一句描述。以后发朋友圈或聊天时，如果选择"AI 看得见"，AI 读到的就是这句话。\n不写也行，随时可以补。',
+        multi:'', okText:'存进相册',
+        onOk:function(v){
+          var rec={
+            id:'im_'+Date.now()+'_'+Math.random().toString(36).slice(2,6),
+            data:url, desc:(v||'').trim(), ts:Date.now(), size:dataUrlBytes(url)
+          };
+          IDB.put(rec, function(ok){
+            if(!ok){ toast('写入失败，可能空间不足'); return; }
+            ALBUM.unshift(rec); ALBUM_MAP[rec.id]=rec;
+            renderAlbum(); toast('已存进相册');
+          });
+        }
+      });
+    });
+  });
+});
+
+function pickFromAlbum(cb){
+  var body=sheetOpen('从相册选一张', []);
+  var grid=document.createElement('div'); grid.className='grid3';
+  ALBUM.forEach(function(rec){
+    var cell=document.createElement('div'); cell.className='cell';
+    var im=document.createElement('img'); im.src=rec.data; cell.appendChild(im);
+    cell.addEventListener('click', function(){ sheetClose(); cb(rec); });
+    grid.appendChild(cell);
+  });
+  if(!ALBUM.length){
+    var h=document.createElement('div'); h.className='hint';
+    h.textContent='相册还是空的。点下面按钮上传一张。';
+    body.appendChild(h);
+  }else body.appendChild(grid);
+
+  var up=document.createElement('button'); up.textContent='＋ 上传一张新照片';
+  up.addEventListener('click', function(){
+    sheetClose();
+    pickFile('image/*', function(f){
+      compressImage(f, 1000, 0.65, function(url){
+        showModal({title:'这张图是什么？', multi:'', okText:'上传',
+          onOk:function(v){
+            var rec={id:'im_'+Date.now()+'_'+Math.random().toString(36).slice(2,6),
+              data:url, desc:(v||'').trim(), ts:Date.now(), size:dataUrlBytes(url)};
+            IDB.put(rec, function(ok){
+              if(!ok){ toast('写入失败'); return; }
+              ALBUM.unshift(rec); ALBUM_MAP[rec.id]=rec;
+              cb(rec);
+            });
+          }});
+      });
+    });
+  });
+  body.appendChild(up);
+}
+
+/* ============ 薇信主界面 ============ */
+var wxTitleEl=document.getElementById('wxTitle'), wxAction=document.getElementById('wxAction');
+var wxPanelMsg=document.getElementById('wxPanelMsg'), wxPanelContacts=document.getElementById('wxPanelContacts'),
+    wxPanelDiscover=document.getElementById('wxPanelDiscover'), wxPanelMe=document.getElementById('wxPanelMe');
+var wxTab='msg';
+var tabEls=document.querySelectorAll('.tab');
+for(var t=0;t<tabEls.length;t++){
+  (function(el){
+    el.addEventListener('click', function(){
+      wxTab=el.getAttribute('data-tab');
+      for(var q=0;q<tabEls.length;q++) tabEls[q].classList.remove('on');
+      el.classList.add('on');
+      renderWx();
+    });
+  })(tabEls[t]);
+}
+function setTab(name){
+  wxTab=name;
+  for(var q=0;q<tabEls.length;q++) tabEls[q].classList.toggle('on', tabEls[q].getAttribute('data-tab')===name);
+  renderWx();
+}
+function renderWx(){
+  [wxPanelMsg,wxPanelContacts,wxPanelDiscover,wxPanelMe].forEach(function(p){ p.classList.add('hidden'); });
+  if(wxTab==='msg'){
+    wxTitleEl.textContent='薇信'; wxAction.textContent='＋'; wxAction.classList.remove('hidden');
+    wxPanelMsg.classList.remove('hidden'); renderWxMsg();
+  }else if(wxTab==='contacts'){
+    wxTitleEl.textContent='通讯录'; wxAction.textContent='＋'; wxAction.classList.remove('hidden');
+    wxPanelContacts.classList.remove('hidden'); renderWxContacts();
+  }else if(wxTab==='discover'){
+    wxTitleEl.textContent='发现'; wxAction.classList.add('hidden');
+    wxPanelDiscover.classList.remove('hidden');
+  }else{
+    wxTitleEl.textContent='我'; wxAction.classList.add('hidden');
+    wxPanelMe.classList.remove('hidden'); renderWxMe();
+  }
+}
+wxAction.addEventListener('click', function(){
+  if(wxTab==='contacts'){ openContactEditor(null); return; }
+  if(wxTab!=='msg') return;
+  sheetOpen('新对话', [
+    { label:'💬 发起单聊', fn:function(){
+        sheetClose();
+        if(!WX.contacts.length){ toast('先去通讯录加人'); return; }
+        sheetOpen('和谁聊？', WX.contacts.map(function(c){
+          return { label:cName(c), fn:function(){ sheetClose(); openWxChatWith(c.id); } };
+        }));
+      }},
+    { label:'👥 创建群聊', fn:function(){
+        sheetClose();
+        if(WX.contacts.length<2){ toast('至少要有 2 个联系人'); return; }
+        openGroupCreator();
+      }},
+    { label:'👤 添加联系人', fn:function(){ sheetClose(); openContactEditor(null); }}
+  ]);
+});
+document.getElementById('rowMomentsDiscover').addEventListener('click', function(){ goto('moments'); });
+
+function avatarEl(data, name, size){
+  var d=document.createElement('div'); d.className='av';
+  if(size) d.style.width=d.style.height=size+'px';
+  if(data){ var im=document.createElement('img'); im.src=data; d.appendChild(im); }
+  else d.textContent=(name||'?').slice(0,1);
+  return d;
+}
+function bindLongPress(el, fn){
+  var timer=null;
+  el.addEventListener('touchstart', function(){ timer=setTimeout(function(){ el._lp=true; fn(); }, 520); }, {passive:true});
+  el.addEventListener('touchmove', function(){ clearTimeout(timer); }, {passive:true});
+  el.addEventListener('touchend', function(){ clearTimeout(timer); });
+  el.addEventListener('contextmenu', function(e){ e.preventDefault(); fn(); });
+}
+
+function renderWxMsg(){
+  wxPanelMsg.innerHTML='';
+  var list=WX.chats.slice().sort(function(a,b){
+    if(!!b.pinned!==!!a.pinned) return b.pinned?1:-1;
+    return (b.updatedAt||0)-(a.updatedAt||0);
+  });
+  if(!list.length){
+    var e=document.createElement('div'); e.className='tip'; e.style.padding='60px 20px';
+    e.textContent='还没有聊天。点右上角 ＋'; wxPanelMsg.appendChild(e); return;
+  }
+  list.forEach(function(ch){
+    var isG=ch.type==='group';
+    var c=isG?null:wxc(ch.contactId);
+    if(!isG&&!c) return;
+    var last=ch.messages[ch.messages.length-1];
+
+    var row=document.createElement('div');
+    row.className='wx-row'+(ch.pinned?' pin':'');
+    var av=isG? (function(){ var d=document.createElement('div'); d.className='av'; d.textContent='👥'; return d; })()
+              : avatarEl(c.avatar,cName(c));
+    var mid=document.createElement('div'); mid.className='wx-mid';
+    var n=document.createElement('div'); n.className='wx-n';
+    n.textContent=isG?(ch.title||'群聊'):cName(c);
+    var p=document.createElement('div'); p.className='wx-p';
+    var prev='还没有消息';
+    if(last){
+      var who=last.from==='me'?'我：':(isG?((wxc(last.from)||{}).name||'')+'：':'');
+      var body=last.text||'';
+      if(last.img) body=(body?('[图片] '+body):'[图片]');
+      prev=who+String(body).slice(0,24);
+    }
+    p.textContent=prev;
+    mid.appendChild(n); mid.appendChild(p);
+    var tm=document.createElement('div'); tm.className='wx-t';
+    tm.textContent=(ch.pinned?'📌 ':'')+timeText(ch.updatedAt);
+    row.appendChild(av); row.appendChild(mid); row.appendChild(tm);
+
+    row.addEventListener('click', function(){
+      if(row._lp){ row._lp=false; return; }
+      openWxChat(ch.id);
+    });
+    bindLongPress(row, function(){
+      sheetOpen(isG?(ch.title||'群聊'):cName(c), [
+        { label:ch.pinned?'取消置顶':'置顶聊天', fn:function(){
+            ch.pinned=!ch.pinned; saveWX(); sheetClose(); renderWxMsg(); toast(ch.pinned?'已置顶':'已取消');
+          }},
+        { label:'删除对话', cls:'danger', fn:function(){
+            sheetClose();
+            showModal({title:'删除对话',text:'删除这段聊天？',okText:'删除',onOk:function(){
+              WX.chats=WX.chats.filter(function(x){return x.id!==ch.id;});
+              saveWX(); renderWxMsg();
+            }});
+          }}
+      ]);
+    });
+    wxPanelMsg.appendChild(row);
+  });
+}
+
+function renderWxContacts(){
+  wxPanelContacts.innerHTML='';
+  if(!WX.contacts.length){
+    var e=document.createElement('div'); e.className='tip'; e.style.padding='60px 20px';
+    e.textContent='点右上角 ＋ 添加第一个联系人'; wxPanelContacts.appendChild(e); return;
+  }
+  WX.contacts.forEach(function(c){
+    var row=document.createElement('div'); row.className='wx-row';
+    row.appendChild(avatarEl(c.avatar,cName(c)));
+    var mid=document.createElement('div'); mid.className='wx-mid';
+    var n=document.createElement('div'); n.className='wx-n'; n.textContent=cName(c);
+    var p=document.createElement('div'); p.className='wx-p';
+    var ai=aiById(c.aiId);
+    p.textContent=(ai?(ai.name||'AI'):'未绑定AI')+' · '+(c.model||(ai?ai.model:'—'));
+    mid.appendChild(n); mid.appendChild(p);
+    var ed=document.createElement('button'); ed.className='mini'; ed.textContent='编辑';
+    ed.addEventListener('click', function(e){ e.stopPropagation(); openContactEditor(c.id); });
+    row.appendChild(mid); row.appendChild(ed);
+    row.addEventListener('click', function(){ openProfile(c.id, 'wx'); });
+    wxPanelContacts.appendChild(row);
+  });
+}
+
+function renderWxMe(){
+  wxPanelMe.innerHTML='';
+  var head=document.createElement('div');
+  head.style.cssText='display:flex;align-items:center;gap:14px;padding:22px 18px;background:#fff;border-bottom:1px solid #f8eff2;';
+  head.appendChild(avatarEl(WX.me.avatar, WX.me.name, 62));
+  var mid=document.createElement('div'); mid.style.flex='1';
+  var n=document.createElement('div'); n.style.cssText='font-size:18px;font-weight:700;';
+  n.textContent=WX.me.name||'我';
+  var s=document.createElement('div'); s.className='wx-p'; s.textContent='点右边按钮改头像和名字';
+  mid.appendChild(n); mid.appendChild(s);
+  var btn=document.createElement('button'); btn.className='mini'; btn.textContent='编辑';
+  btn.addEventListener('click', editMe);
+  head.appendChild(mid); head.appendChild(btn);
+  wxPanelMe.appendChild(head);
+
+  var g=document.createElement('div'); g.className='group'; g.style.margin='14px';
+  var r1=document.createElement('div'); r1.className='grow';
+  r1.innerHTML='<span class="ri">🌸</span><span class="rt">朋友圈</span><span class="rc">›</span>';
+  r1.addEventListener('click', function(){ goto('moments'); });
+  var r2=document.createElement('div'); r2.className='grow';
+  r2.innerHTML='<span class="ri">🖼</span><span class="rt">我的相册</span><span class="rc">›</span>';
+  r2.addEventListener('click', function(){ goto('wxalbum'); });
+  var r3=document.createElement('div'); r3.className='grow';
+  r3.innerHTML='<span class="ri">👥</span><span class="rt">联系人：'+WX.contacts.length+' 个</span><span class="rc">›</span>';
+  r3.addEventListener('click', function(){ setTab('contacts'); });
+  g.appendChild(r1); g.appendChild(r2); g.appendChild(r3);
+  wxPanelMe.appendChild(g);
+}
+
+function editMe(){
+  showModal({
+    title:'修改我的名字', single:WX.me.name||'我', okText:'下一步',
+    onOk:function(v,s){
+      WX.me.name=(s||'我').trim()||'我'; saveWX();
+      pickFile('image/*', function(f){
+        compressImage(f, 600, 0.88, function(url){
+          openCropper(url, function(out){
+            WX.me.avatar=out; saveWX(); renderWxMe(); toast('已保存');
+          });
+        });
+      });
+    }
+  });
+}
+
+/* ============ 聊天窗口 ============ */
+var wxChatList=document.getElementById('wxChatList'), wxInput=document.getElementById('wxInput'),
+    wxSend=document.getElementById('wxSend'), wxChatTitle=document.getElementById('wxChatTitle'),
+    wxChatModel=document.getElementById('wxChatModel');
+var curChatId='', wxBusy=false, quoteRef=null, pendingImg=null;
+
+var quoteBar=document.getElementById('quoteBar'), quoteText=document.getElementById('quoteText');
+var pendBar=document.getElementById('pendBar'), pendThumb=document.getElementById('pendThumb'),
+    pendInfo=document.getElementById('pendInfo');
+var speakHint=document.getElementById('speakHint');
+
+function openWxChatWith(cid){
+  var chat=null;
+  for(var i=0;i<WX.chats.length;i++)
+    if(WX.chats[i].contactId===cid&&WX.chats[i].type!=='group') chat=WX.chats[i];
+  if(!chat){
+    chat={id:'wx_'+Date.now(),type:'solo',contactId:cid,updatedAt:Date.now(),messages:[],
+      pinned:false,wallpaper:'',model:'',summary:'',summaryUpTo:0,memory:[]};
+    WX.chats.unshift(chat); saveWX();
+  }
+  openWxChat(chat.id);
+}
+function openWxChat(id){
+  curChatId=id;
+  var ch=wxChatById(id);
+  if(!ch){ goto('wx'); return; }
+  if(ch.type==='group') wxChatTitle.textContent=ch.title||'群聊';
+  else { var c=wxc(ch.contactId); wxChatTitle.textContent=c?cName(c):'聊天'; }
+  clearQuote(); clearPending();
+  goto('wxchat');
+}
+document.getElementById('wxChatBack').addEventListener('click', function(){
+  setTab('msg'); goto('wx');
+});
+wxChatModel.addEventListener('click', function(){
+  var ch=wxChatById(curChatId); if(!ch) return;
+  if(ch.type==='group'){ openGroupInfo(ch.id); return; }
+  var c=wxc(ch.contactId); if(!c) return;
+  sheetOpen(cName(c), [
+    { label:'🧠 她的记忆（'+((c.memory||[]).length)+' 条）', fn:function(){
+        sheetClose();
+        memTarget={kind:'contact', id:c.id, from:'wxchat'};
+        goto('wxmemory');
+      }},
+    { label:'👤 查看资料 / 背景', fn:function(){ sheetClose(); openProfile(c.id,'wxchat'); }},
+    { label:'💭 让 TA 先说话', fn:function(){
+        sheetClose();
+        document.getElementById('speakBtn').click();
+      }}
+  ]);
+});
+wxChatTitle.addEventListener('click', function(){
+  var ch=wxChatById(curChatId); if(!ch) return;
+  if(ch.type==='group') openGroupInfo(ch.id);
+  else openProfile(ch.contactId, 'wxchat');
+});
+
+function setQuote(name, text){
+  quoteRef={name:name, text:text};
+  quoteText.textContent='引用 '+name+'：'+String(text).slice(0,40);
+  quoteBar.classList.remove('hidden');
+}
+function clearQuote(){ quoteRef=null; quoteBar.classList.add('hidden'); }
+document.getElementById('quoteClear').addEventListener('click', clearQuote);
+
+function renderPending(){
+  if(!pendingImg){ pendBar.classList.add('hidden'); pendThumb.innerHTML=''; return; }
+  pendBar.classList.remove('hidden');
+  pendThumb.innerHTML='';
+  var im=document.createElement('img');
+  im.src=imgSrc(pendingImg.imgId);
+  pendThumb.appendChild(im);
+  pendInfo.textContent=pendingImg.visible
+    ? ('AI 看得见这张图：'+(pendingImg.desc||'（没写描述）'))
+    : '只有你看得见，AI 不知道有这张图';
+}
+function clearPending(){ pendingImg=null; renderPending(); }
+document.getElementById('pendClear').addEventListener('click', clearPending);
+
+function attachImage(rec){
+  sheetOpen('AI 能看见这张图吗？', [
+    { label:'👁 能看见 → AI 会知道图里是什么', fn:function(){
+        sheetClose();
+        if(!rec.desc){
+          showModal({
+            title:'这张图还没写描述',
+            text:'补一句它就能"看懂"，比如"一只圣诞帽白发的女孩"。',
+            multi:'', okText:'补上',
+            onOk:function(v){
+              rec.desc=(v||'').trim();
+              IDB.put(rec, function(){});
+              pendingImg={imgId:rec.id, desc:rec.desc, visible:true};
+              renderPending(); wxSend.disabled=false;
+            }
+          });
+        }else{
+          pendingImg={imgId:rec.id, desc:rec.desc, visible:true};
+          renderPending(); wxSend.disabled=false;
+        }
+      }},
+    { label:'🙈 看不见 → 只有你自己能看', fn:function(){
+        sheetClose();
+        pendingImg={imgId:rec.id, desc:rec.desc, visible:false};
+        renderPending(); wxSend.disabled=false;
+        toast('AI 不会知道有这张图');
+      }}
+  ]);
+}
+
+document.getElementById('wxPlus').addEventListener('click', function(){
+  var ch=wxChatById(curChatId); if(!ch) return;
+  pickFromAlbum(function(rec){ attachImage(rec); });
+});
+
+function atMember(){
+  var ch=wxChatById(curChatId);
+  if(!ch||ch.type!=='group'){ toast('群聊才能 @ 人'); return; }
+  sheetOpen('@ 谁', ch.contactIds.map(function(id){
+    var c=wxc(id);
+    return { label:'@'+cName(c), fn:function(){
+      wxInput.value+='@'+cName(c)+' ';
+      wxInput.focus(); wxSend.disabled=false; sheetClose();
+    }};
+  }));
+}
+wxInput.addEventListener('input', function(){
+  var v=wxInput.value;
+  if(/[@＠]$/.test(v)){
+    wxInput.value=v.slice(0,-1);
+    atMember();
+  }
+  wxInput.style.height='auto';
+  wxInput.style.height=Math.min(wxInput.scrollHeight,110)+'px';
+  wxSend.disabled=!wxInput.value.trim()&&!pendingImg;
+});
+
+/* ============ 记忆 ============ */
+var memTarget=null, memSelectMode=false, memSelected={};
+
+function memObj(){
+  if(!memTarget) return null;
+  if(memTarget.kind==='contact') return wxc(memTarget.id);
+  return wxChatById(memTarget.id);
+}
+function memArr(){
+  var o=memObj();
+  if(!o) return [];
+  if(!Array.isArray(o.memory)) o.memory=[];
+  return o.memory;
+}
+function memTotalChars(){
+  return memArr().reduce(function(s,m){ return s+String(m.text||'').length; },0);
+}
+function renderMemory(){
+  var arr=memArr();
+  var who='';
+  if(memTarget&&memTarget.kind==='contact'){ var c=wxc(memTarget.id); who=c?cName(c):''; }
+  else if(memTarget){ var g=wxChatById(memTarget.id); who=g?(g.title||'群聊'):''; }
+  document.getElementById('mmTitle').textContent = (memTarget&&memTarget.kind==='group')?'群记忆':'她的记忆';
+  document.getElementById('mmCount').textContent=who+' · '+arr.length+' 条 · 约 '+memTotalChars()+' 字';
+  document.getElementById('mmHint').textContent=
+    memTotalChars()>600 ? '⚠️ 记忆已经比较长了，每轮都会多花钱，建议精简。' : '建议总字数控制在 600 字以内。';
+
+  var box=document.getElementById('mmList');
+  box.innerHTML='';
+  if(!arr.length){
+    var e=document.createElement('div'); e.className='hint'; e.style.textAlign='center'; e.style.padding='16px';
+    e.textContent='还什么都没记。'; box.appendChild(e); return;
+  }
+  arr.forEach(function(it){
+    var row=document.createElement('div'); row.className='mem-item';
+    var d=document.createElement('div'); d.style.flex='1';
+    var t=document.createElement('div'); t.className='mt'; t.textContent=it.text;
+    var s=document.createElement('div'); s.className='src';
+    s.textContent=(it.src==='quote'?'从聊天原话摘录':(it.src==='sum'?'从聊天压缩':'手写'))
+      +' · '+timeText(it.ts);
+    d.appendChild(t); d.appendChild(s);
+
+    var ed=document.createElement('button'); ed.className='mini'; ed.textContent='改';
+    ed.addEventListener('click', function(){
+      showModal({title:'修改这条记忆', multi:it.text, okText:'保存', onOk:function(v){
+        if(v===null) return;
+        it.text=(v||'').trim()||it.text; saveWX(); renderMemory(); toast('已保存');
+      }});
+    });
+    var del=document.createElement('button'); del.className='mini'; del.textContent='删';
+    del.addEventListener('click', function(){
+      var a2=memArr();
+      for(var i=0;i<a2.length;i++){ if(a2[i].id===it.id){ a2.splice(i,1); break; } }
+      saveWX(); renderMemory(); toast('已删除');
+    });
+    row.appendChild(d); row.appendChild(ed); row.appendChild(del);
+    box.appendChild(row);
+  });
+}
+document.getElementById('mmAdd').addEventListener('click', function(){
+  var ta=document.getElementById('mmInput');
+  var t=ta.value.trim(); if(!t) return;
+  memArr().push({id:'mm_'+Date.now(), text:t, ts:Date.now(), src:'manual'});
+  ta.value=''; saveWX(); renderMemory(); toast('已记住');
+});
+document.getElementById('mmBack').addEventListener('click', function(){
+  if(!memTarget){ goto('wx'); return; }
+  if(memTarget.kind==='contact'){
+    if(memTarget.from==='wxchat') goto('wxchat');
+    else if(memTarget.from==='wxgroupinfo') goto('wxgroupinfo');
+    else openProfile(memTarget.id, memTarget.from||'wx');
+  }else{
+    if(memTarget.from==='wxchat') goto('wxchat');
+    else openGroupInfo(memTarget.id);
+  }
+});
+
+var memBar=document.getElementById('memBar');
+document.getElementById('memCancel').addEventListener('click', function(){
+  memSelectMode=false; memSelected={}; memBar.classList.add('hidden'); renderWxChat();
+});
+function memSelectedTexts(){
+  var ch=wxChatById(curChatId); if(!ch) return [];
+  var out=[];
+  ch.messages.forEach(function(m,i){
+    if(!memSelected[i]) return;
+    var who=m.from==='me'?'我':cName(msgSender(ch,m));
+    var body=m.text||'';
+    if(m.img) body=body||'[图片]';
+    if(body) out.push(who+'：'+body);
+  });
+  return out;
+}
+document.getElementById('memDirect').addEventListener('click', function(){
+  var lines=memSelectedTexts();
+  if(!lines.length){ toast('没选东西'); return; }
+  var arr=memArr();
+  lines.forEach(function(l,i){
+    arr.push({id:'mm_'+Date.now()+'_'+i, text:l, ts:Date.now(), src:'quote'});
+  });
+  saveWX();
+  memSelectMode=false; memSelected={}; memBar.classList.add('hidden');
+  renderWxChat();
+  toast('已记住 '+lines.length+' 条');
+});
+document.getElementById('memSum').addEventListener('click', async function(){
+  var lines=memSelectedTexts();
+  if(!lines.length){ toast('没选东西'); return; }
+  var ch=wxChatById(curChatId);
+  var ai=chatAiOf(ch);
+  if(!ai){ toast('没有可用的 AI'); return; }
+  toast('正在压缩…');
+  try{
+    var r=await streamOnce(ai, ch.model||ai.model, [
+      {role:'system',content:'把下面的对话压成一段记忆，只保留事实（人和事、承诺、偏好、关系变化），去掉寒暄。用第三人称，100 字以内，直接输出。'},
+      {role:'user',content:lines.join('\n')}
+    ], null);
+    var t=(r.content||'').trim();
+    if(!t){ toast('压缩失败'); return; }
+    memArr().push({id:'mm_'+Date.now(), text:t, ts:Date.now(), src:'sum'});
+    saveWX();
+    memSelectMode=false; memSelected={}; memBar.classList.add('hidden');
+    renderWxChat();
+    toast('已压缩并记住');
+  }catch(e){ toast('压缩失败：'+e.message); }
+});
+
+/* ============ 资料页 ============ */
+var pfContactId='', pfFrom='wx';
+function openProfile(cid, from){
+  var c=wxc(cid); if(!c){ toast('联系人不存在'); return; }
+  pfContactId=cid; pfFrom=from||'wx';
+  document.getElementById('pfAvatar').innerHTML = c.avatar?('<img src="'+c.avatar+'">'):((cName(c)).slice(0,1));
+  document.getElementById('pfName').textContent=cName(c);
+  document.getElementById('pfRemarkLine').textContent = c.remark?('原名：'+(c.name||'')):'';
+  document.getElementById('pfRemark').value=c.remark||'';
+  var ai=aiById(c.aiId);
+  document.getElementById('pfModel').textContent=(ai?(ai.name||'AI'):'未绑定')+' · '+(c.model||(ai?ai.model:'—'));
+
+  document.getElementById('pfBalance').textContent='…';
+  fetchBalance(ai).then(function(v){ document.getElementById('pfBalance').textContent=v; });
+
+  var chat=null;
+  for(var i=0;i<WX.chats.length;i++)
+    if(WX.chats[i].contactId===cid&&WX.chats[i].type!=='group') chat=WX.chats[i];
+  document.getElementById('pfStat').textContent = chat&&chat.messages.length
+    ? (chat.messages.length+' 条消息 · 最后 '+timeText(chat.updatedAt))
+    : '还没有聊过';
+
+  document.getElementById('pfMemBtn').textContent='🧠 她的记忆（'+((c.memory||[]).length)+' 条）';
+
+  document.getElementById('pfMsg').classList.toggle('hidden', pfFrom!=='wx');
+  document.getElementById('pfBack').textContent = pfFrom==='wxchat'?'← 返回聊天':'← 返回';
+  goto('wxprofile');
+}
+document.getElementById('pfBack').addEventListener('click', function(){
+  if(pfFrom==='wxchat'){ goto('wxchat'); }
+  else if(pfFrom==='wxgroupinfo'){ goto('wxgroupinfo'); }
+  else { setTab('contacts'); }
+});
+document.getElementById('pfMsg').addEventListener('click', function(){ openWxChatWith(pfContactId); });
+document.getElementById('pfRefresh').addEventListener('click', function(){
+  var c=wxc(pfContactId); var ai=c?aiById(c.aiId):null;
+  document.getElementById('pfBalance').textContent='…';
+  fetchBalance(ai).then(function(v){ document.getElementById('pfBalance').textContent=v; });
+});
+document.getElementById('pfMemBtn').addEventListener('click', function(){
+  memTarget={kind:'contact', id:pfContactId, from:pfFrom};
+  goto('wxmemory');
+});
+document.getElementById('pfRemarkSave').addEventListener('click', function(){
+  var c=wxc(pfContactId); if(!c) return;
+  c.remark=document.getElementById('pfRemark').value.trim();
+  saveWX();
+  document.getElementById('pfName').textContent=cName(c);
+  document.getElementById('pfRemarkLine').textContent=c.remark?('原名：'+(c.name||'')):'';
+  toast('备注已保存');
+});
+document.getElementById('pfWallFile').addEventListener('change', function(e){
+  var f=e.target.files&&e.target.files[0]; if(!f) return;
+  compressImage(f, 900, 0.6, function(url){
+    var ch=null;
+    for(var i=0;i<WX.chats.length;i++) if(WX.chats[i].contactId===pfContactId) ch=WX.chats[i];
+    if(!ch){ toast('先和 TA 聊一句再设背景'); return; }
+    ch.wallpaper=url; saveWX(); toast('背景已设置');
+  });
+});
+document.getElementById('pfWallClear').addEventListener('click', function(){
+  for(var i=0;i<WX.chats.length;i++) if(WX.chats[i].contactId===pfContactId) WX.chats[i].wallpaper='';
+  saveWX(); toast('已恢复默认');
+});
+document.getElementById('pfDelete').addEventListener('click', function(){
+  var c=wxc(pfContactId); if(!c) return;
+  showModal({
+    title:'删除好友',
+    text:'要删除「'+cName(c)+'」和你们的全部聊天记录。\n\n确认请输入：删除',
+    single:'', okText:'确认删除',
+    onOk:function(v,s){
+      if((s||'').trim()!=='删除'){ toast('输入不匹配，已取消'); return; }
+      WX.contacts=WX.contacts.filter(function(x){return x.id!==pfContactId;});
+      WX.chats=WX.chats.filter(function(x){
+        if(x.type==='group'){ x.contactIds=(x.contactIds||[]).filter(function(id){return id!==pfContactId;}); return x.contactIds.length>1; }
+        return x.contactId!==pfContactId;
+      });
+      saveWX(); setTab('contacts'); toast('已删除');
+    }
+  });
+});
+
+/* ============ 群设置 ============ */
+var giChatId='';
+function openGroupInfo(cid){
+  var ch=wxChatById(cid); if(!ch){ goto('wx'); return; }
+  giChatId=cid;
+  document.getElementById('giName').value=ch.title||'';
+  var box=document.getElementById('giMembers'); box.innerHTML='';
+  (ch.contactIds||[]).forEach(function(id){
+    var c=wxc(id); if(!c) return;
+    var row=document.createElement('div'); row.className='item';
+    row.appendChild(avatarEl(c.avatar,cName(c),36));
+    var info=document.createElement('div'); info.className='info';
+    var n=document.createElement('div'); n.className='n'; n.textContent=cName(c);
+    info.appendChild(n); row.appendChild(info);
+    row.addEventListener('click', function(){ openProfile(c.id, 'wxgroupinfo'); });
+    box.appendChild(row);
+  });
+  document.getElementById('giMemBtn').textContent='🧠 管理群记忆（'+((ch.memory||[]).length)+' 条）';
+  goto('wxgroupinfo');
+}
+document.getElementById('giBack').addEventListener('click', function(){ goto('wxchat'); });
+document.getElementById('giNameSave').addEventListener('click', function(){
+  var ch=wxChatById(giChatId); if(!ch) return;
+  ch.title=document.getElementById('giName').value.trim()||'群聊';
+  saveWX(); toast('群名已改');
+});
+document.getElementById('giMemBtn').addEventListener('click', function(){
+  memTarget={kind:'group', id:giChatId, from:'wxgroupinfo'};
+  goto('wxmemory');
+});
+document.getElementById('giWallFile').addEventListener('change', function(e){
+  var f=e.target.files&&e.target.files[0]; if(!f) return;
+  compressImage(f, 900, 0.6, function(url){
+    var ch=wxChatById(giChatId); if(!ch) return;
+    ch.wallpaper=url; saveWX(); toast('背景已设置');
+  });
+});
+document.getElementById('giWallClear').addEventListener('click', function(){
+  var ch=wxChatById(giChatId); if(ch) ch.wallpaper='';
+  saveWX(); toast('已恢复默认');
+});
+document.getElementById('giDelete').addEventListener('click', function(){
+  var ch=wxChatById(giChatId); if(!ch) return;
+  showModal({title:'删除群聊',text:'解散「'+(ch.title||'群聊')+'」？',okText:'删除',onOk:function(){
+    WX.chats=WX.chats.filter(function(x){return x.id!==giChatId;});
+    saveWX(); setTab('msg');
+  }});
+});
+
+/* ============ 聊天渲染 ============ */
+function msgSender(ch, m){
+  if(m.from==='me') return WX.me;
+  return wxc(m.from)||{name:'某人'};
+}
+function chatAiOf(ch){
+  if(!ch) return null;
+  if(ch.type==='group'){
+    var c0=ch.contactIds&&ch.contactIds.length?wxc(ch.contactIds[0]):null;
+    return (c0&&aiById(c0.aiId))||aiById(CUR_AI)||AIS[0];
+  }
+  var c=wxc(ch.contactId);
+  return (c&&aiById(c.aiId))||aiById(CUR_AI)||AIS[0];
+}
+function buildImageNode(imgObj){
+  var src = imgObj&&imgObj.imgId ? imgSrc(imgObj.imgId) : '';
+  if(src){
+    var im=document.createElement('img'); im.className='pic'; im.src=src; return im;
+  }
+  var gone=document.createElement('div');
+  gone.className='img-gone';
+  var a=document.createElement('span'); a.textContent='🖼 图片已删除';
+  var b=document.createElement('span'); b.className='sub'; b.textContent='点击查看';
+  gone.appendChild(a); gone.appendChild(b);
+  gone.addEventListener('click', function(){
+    var d=(imgObj&&imgObj.desc)||'';
+    showModal({
+      title:'这张图片',
+      text: d ? ('内容是：'+d) : '这张图没有留下描述。',
+      okText:'知道了'
+    });
+  });
+  return gone;
+}
+
+function buildLine(ch, m, idx, isG){
+  var line=document.createElement('div');
+  line.className='wx-line'+(m.from==='me'?' me':'');
+  var who=msgSender(ch,m);
+
+  if(memSelectMode && m.from!=='me'){
+    var box=document.createElement('div');
+    box.className='sel-box'+(memSelected[idx]?' on':'');
+    box.textContent=memSelected[idx]?'✓':'';
+    box.addEventListener('click', function(e){
+      e.stopPropagation();
+      memSelected[idx]=!memSelected[idx];
+      box.className='sel-box'+(memSelected[idx]?' on':'');
+      box.textContent=memSelected[idx]?'✓':'';
+    });
+    line.appendChild(box);
   }
 
+  var av=avatarEl(who.avatar, cName(who));
+  if(m.from!=='me'&&!memSelectMode){
+    av.addEventListener('click', function(){ openProfile(m.from, 'wxchat'); });
+  }
+  line.appendChild(av);
+
+  var wrap=document.createElement('div'); wrap.className='b-wrap';
+  if(isG && m.from!=='me'){
+    var nm=document.createElement('div'); nm.className='b-name'; nm.textContent=cName(who);
+    wrap.appendChild(nm);
+  }
+
+  var bub=document.createElement('div');
+  var hasImg=!!m.img;
+  bub.className='bub'+(m.isError?' err':'')+(hasImg?' hasimg':'');
+
+  if(m.quote){
+    var q=document.createElement('div'); q.className='q-quote';
+    q.textContent=m.quote.name+'：'+m.quote.text;
+    bub.appendChild(q);
+  }
+  if(hasImg) bub.appendChild(buildImageNode(m.img));
+  if(m.text){
+    if(hasImg){
+      var tx=document.createElement('div'); tx.className='txt'; tx.textContent=m.text; bub.appendChild(tx);
+    }else{
+      bub.appendChild(document.createTextNode(m.text));
+    }
+  }
+  wrap.appendChild(bub);
+
+  if(!m.isError && !memSelectMode){
+    var acts=document.createElement('div'); acts.className='b-act';
+    if(m.text){
+      var qbtn=document.createElement('button'); qbtn.textContent='引用';
+      qbtn.addEventListener('click', function(){ setQuote(cName(who), m.text); wxInput.focus(); });
+      acts.appendChild(qbtn);
+    }
+    if(m.from==='me'){
+      if(m.text){
+        var b1=document.createElement('button'); b1.textContent='编辑';
+        b1.addEventListener('click', function(){
+          wxInput.value=m.text; wxInput.style.height=Math.min(wxInput.scrollHeight,110)+'px';
+          wxSend.disabled=false;
+          ch.messages=ch.messages.slice(0,idx); ch.updatedAt=Date.now();
+          saveWX(); renderWxChat(); wxInput.focus();
+        });
+        acts.appendChild(b1);
+      }
+    }else{
+      if(m.text){
+        var b2=document.createElement('button'); b2.textContent='编辑';
+        b2.addEventListener('click', function(){
+          showModal({title:'编辑这条回复', multi:m.text, onOk:function(v){
+            if(v===null) return;
+            m.text=v.trim()||m.text; saveWX(); renderWxChat(); toast('已修改');
+          }});
+        });
+        acts.appendChild(b2);
+      }
+      if(idx===ch.messages.length-1){
+        var b3=document.createElement('button'); b3.textContent='重新生成';
+        b3.addEventListener('click', function(){
+          ch.messages=ch.messages.slice(0,idx); saveWX(); renderWxChat(); wxReply(ch);
+        });
+        acts.appendChild(b3);
+      }
+    }
+    if(acts.childNodes.length) wrap.appendChild(acts);
+  }
+
+  bindLongPress(bub, function(){
+    if(memSelectMode) return;
+    var opts=[
+      { label:'🧠 记住这条', fn:function(){
+          sheetClose();
+          var body=m.text||'';
+          if(m.img) body=body||'[图片]';
+          if(!body){ toast('这条没有文字'); return; }
+          memArrTarget().push({id:'mm_'+Date.now(), text:(m.from==='me'?'我：':cName(who)+'：')+body,
+            ts:Date.now(), src:'quote'});
+          saveWX(); toast('已记住');
+        }},
+      { label:'☑️ 勾选多条存入记忆', fn:function(){
+          sheetClose(); memSelectMode=true; memSelected={}; memBar.classList.remove('hidden'); renderWxChat();
+        }}
+    ];
+    if(m.text) opts.push({label:'💬 引用这条', fn:function(){ sheetClose(); setQuote(cName(who), m.text); }});
+    sheetOpen('消息', opts);
+  });
+
+  line.appendChild(wrap);
+  return line;
+}
+
+function memArrTarget(){
+  var ch=wxChatById(curChatId);
+  if(!ch) return [];
+  if(!Array.isArray(ch.memory)) ch.memory=[];
+  if(ch.type==='group') return ch.memory;
+  var c=wxc(ch.contactId);
+  if(!c) return ch.memory;
+  if(!Array.isArray(c.memory)) c.memory=[];
+  return c.memory;
+}
+
+function renderWxChat(){
+  var ch=wxChatById(curChatId);
+  wxChatList.innerHTML='';
+  if(!ch) return;
+  var isG=ch.type==='group';
+
+  wxChatList.style.backgroundImage = ch.wallpaper?('url('+ch.wallpaper+')'):'';
+  wxChatList.style.backgroundSize='cover';
+  wxChatList.style.backgroundPosition='center';
+
+  var last=ch.messages[ch.messages.length-1];
+  var showSpeak = !isG && (!last || last.from==='me') && !memSelectMode;
+  speakHint.classList.toggle('hidden', !showSpeak);
+
+  if(ch.summaryUpTo>0 && ch.summary){
+    var div=document.createElement('div');
+    div.style.cssText='align-self:center;font-size:11px;color:#b78ba3;background:#fdf2f6;padding:5px 12px;border-radius:12px;';
+    div.textContent='以上 '+ch.summaryUpTo+' 条已压缩为记忆摘要';
+    wxChatList.appendChild(div);
+  }
+
+  if(!ch.messages.length){
+    var e=document.createElement('div'); e.className='tip';
+    e.textContent=isG?'群里还没人说话':'打个招呼吧';
+    wxChatList.appendChild(e);
+    return;
+  }
+  ch.messages.forEach(function(m, idx){
+    wxChatList.appendChild(buildLine(ch, m, idx, isG));
+  });
+  wxChatList.scrollTop=wxChatList.scrollHeight;
+}
+
+/* ============ 提示词 ============ */
+function memoryBlock(c){
+  if(!c||!Array.isArray(c.memory)||!c.memory.length) return '';
+  return '你清楚地记得关于'+(WX.me.name||'我')+'的这些事（绝对不能忘、也不要问）：\n'+
+    c.memory.map(function(x){ return '· '+x.text; }).join('\n');
+}
+function soloSystem(c){
+  var p=[];
+  p.push('你正在用聊天软件和「'+(WX.me.name||'我')+'」私聊。');
+  p.push('你叫「'+(c.name||'某人')+'」，是真实的人，不是 AI、不是助手。');
+  if(c.persona) p.push(c.persona);
+  if(c.style) p.push('你的说话风格：'+c.style);
+  p.push('规则：像真人发微信，1~3 句，简短口语；不写动作描写、不用括号、不写旁白。必须回复。');
+  p.push('关于图片：对话里出现「（发来一张图片：具体内容）」时，说明你真的看见了这张图，请直接对画面内容回应（夸、吐槽、接话都可以）。绝对不要说"我看不到图""图加载不出来""你描述一下"这类话——你从一开始就看得见。');
+  var tx=[];
+  (c.loreIds||[]).forEach(function(id){ var it=loreById(id); if(it&&it.content) tx.push('【'+it.title+'】\n'+it.content); });
+  if(tx.length) p.push('你知道这些背景：\n'+tx.join('\n\n'));
+  var mb=memoryBlock(c);
+  if(mb) p.push(mb);
+  return p.join('\n');
+}
+function msgPayload(m){
+  var parts=[];
+  if(m.quote) parts.push('（引用 '+m.quote.name+'：'+m.quote.text+'）');
+  if(m.img && m.img.visible) parts.push('（发来一张图片：'+(m.img.desc||'一张图')+'）');
+  if(m.text) parts.push(m.text);
+  return parts.join(' ');
+}
+
+/* ============ 压缩 ============ */
+async function compressChat(ch, ai, done){
+  var keep=20;
+  if(ch.messages.length<=keep+5) return false;
+  var upto=ch.messages.length-keep;
+  var lines=[];
+  ch.messages.slice(ch.summaryUpTo, upto).forEach(function(m){
+    var who=m.from==='me'?'我':cName(msgSender(ch,m));
+    var body=msgPayload(m);
+    if(body) lines.push(who+'：'+body);
+  });
+  if(!lines.length) return false;
+
+  var sys='把下面的聊天记录压缩成一段记忆摘要，给角色以后继续聊天用。\n要求：保留人物、事件、约定、偏好、关系进展；去掉寒暄和重复。第三人称，200 字以内，直接输出摘要，不要解释。';
+  var usr=(ch.summary?('已有摘要：\n'+ch.summary+'\n\n新的一段：\n'):'')+lines.join('\n');
+
+  var r=await streamOnce(ai, ch.model||ai.model,
+    [{role:'system',content:sys},{role:'user',content:usr}], null);
+
+  if(r.content&&r.content.trim()){
+    ch.summary=r.content.trim();
+    ch.summaryUpTo=upto;
+    saveWX();
+    if(done) done(ch.summary);
+    return true;
+  }
+  return false;
+}
+
+/* ============ 回复 ============ */
+async function wxReply(ch){
+  if(wxBusy) return;
+  var isG=ch.type==='group';
+  var contacts=isG? (ch.contactIds||[]).map(wxc).filter(Boolean) : [wxc(ch.contactId)];
+  var c0=contacts[0];
+  if(!c0) return;
+  var ai=chatAiOf(ch);
+  if(!ai){ showModal({title:'还没有可用的 AI',text:'先去「我的 AI」填好 API。',okText:'好'}); return; }
+
+  var last=ch.messages[ch.messages.length-1];
+  if(!last||last.from!=='me') return;
+
+  wxBusy=true; wxSend.disabled=true;
+
+  var ph=document.createElement('div'); ph.className='wx-line';
+  ph.appendChild(avatarEl(c0.avatar, cName(c0)));
+  var pw=document.createElement('div'); pw.className='b-wrap';
+  var pb=document.createElement('div'); pb.className='typing'; pb.textContent='对方正在输入…';
+  pw.appendChild(pb); ph.appendChild(pw);
+  wxChatList.appendChild(ph);
+  wxChatList.scrollTop=wxChatList.scrollHeight;
+
+  try{
+    if(!isG){
+      var msgs=[{role:'system',content:soloSystem(c0)+(ch.summary?('\n\n你们之前的对话摘要：\n'+ch.summary):'')}];
+      ch.messages.slice(ch.summaryUpTo).forEach(function(m){
+        var body=msgPayload(m);
+        if(!body) return;
+        msgs.push({role:m.from==='me'?'user':'assistant',content:body});
+      });
+      var r=await streamOnce(ai, ch.model||ai.model, msgs, null);
+      ch.messages.push({from:c0.id, text:r.content||'（空回复）', usage:r.usage, ts:Date.now()});
+      ch.updatedAt=Date.now(); saveWX(); renderWxChat();
+    }else{
+      var lines=[];
+      ch.messages.slice(ch.summaryUpTo).forEach(function(m){
+        var body=msgPayload(m);
+        if(body) lines.push(cName(msgSender(ch,m))+'：'+body);
+      });
+      var sys='你们在一个微信群里聊天。群成员：'+(WX.me.name||'我')+'、'+
+        contacts.map(function(c){return cName(c);}).join('、')+'。\n\n';
+      contacts.forEach(function(c){
+        sys+='【'+cName(c)+'】的人设：'+(c.persona||'（无）')+(c.style?('；说话风格：'+c.style):'')+'\n';
+      });
+      if(ch.memory&&ch.memory.length){
+        sys+='\n你们这个群共同记得这些事：\n'+ch.memory.map(function(x){return '· '+x.text;}).join('\n')+'\n';
+      }
+      if(ch.summary) sys+='\n之前聊过的摘要：\n'+ch.summary+'\n';
+      sys+='\n规则：只让其中 1~2 个人回复，其他人可以沉默；像真人发微信，每条 1~2 句，简短口语，不用括号动作。';
+      sys+='\n关于图片：出现「（发来一张图片：具体内容）」说明你真的看见了，不要说看不到。';
+      sys+='\n输出格式：每行一条，必须以【名字】开头。';
+
+      var userMsg='最近的聊天记录：\n'+lines.join('\n')+'\n\n请写出接下来 1~2 条回复。';
+      var rg=await streamOnce(ai, ch.model||ai.model,
+        [{role:'system',content:sys},{role:'user',content:userMsg}], null);
+
+      if(ph.parentNode) ph.remove();
+      var parsed=parseGroupReply(rg.content, contacts);
+      if(!parsed.length){
+        ch.messages.push({from:c0.id, text:rg.content||'（空回复）', usage:rg.usage, ts:Date.now()});
+        ch.updatedAt=Date.now(); saveWX(); renderWxChat();
+      }else{
+        for(var i=0;i<parsed.length;i++){
+          await sleep(700+Math.random()*900);
+          ch.messages.push({from:parsed[i].cid, text:parsed[i].body, usage: i===0?rg.usage:null, ts:Date.now()});
+          ch.updatedAt=Date.now(); saveWX();
+          if(curChatId===ch.id){
+            var ln=buildLine(ch, ch.messages[ch.messages.length-1], ch.messages.length-1, true);
+            ln.classList.add('pop'); wxChatList.appendChild(ln);
+            wxChatList.scrollTop=wxChatList.scrollHeight;
+            speakHint.classList.add('hidden');
+          }
+        }
+      }
+    }
+    if(AUTO_COMPRESS && (ch.messages.length-ch.summaryUpTo)>40){
+      compressChat(ch, ai, function(){ if(curChatId===ch.id) renderWxChat(); }).catch(function(){});
+    }
+  }catch(e){
+    ch.messages.push({from:c0.id, text:'发送失败：'+e.message, isError:true, ts:Date.now()});
+    ch.updatedAt=Date.now(); saveWX();
+  }finally{
+    wxBusy=false; wxSend.disabled=!wxInput.value.trim()&&!pendingImg;
+    if(ph.parentNode) ph.remove();
+    renderWxChat();
+  }
+}
+
+function parseGroupReply(text, contacts){
+  var out=[];
+  var re=/[【\[]([^】\]]+)[】\]]\s*([\s\S]*?)(?=[【\[]|$)/g, m;
+  while((m=re.exec(text))){
+    var nm=m[1].trim(), body=m[2].trim();
+    if(body) out.push({name:nm, body:body});
+  }
+  if(!out.length){
+    text.split('\n').forEach(function(ln){
+      var i=ln.indexOf('：');
+      if(i>0&&i<14) out.push({name:ln.slice(0,i).trim(), body:ln.slice(i+1).trim()});
+    });
+  }
+  out.forEach(function(o){
+    var hit=null;
+    contacts.forEach(function(c){ if(cName(c)===o.name||(c.name||'')===o.name) hit=c; });
+    if(!hit) contacts.forEach(function(c){
+      var nm=cName(c);
+      if(nm&&(o.name.indexOf(nm)>=0||nm.indexOf(o.name)>=0)) hit=c;
+    });
+    o.cid=hit?hit.id:(contacts[0]&&contacts[0].id);
+  });
+  return out.filter(function(o){ return o.cid&&o.body&&o.body.length<400; });
+}
+
+async function wxSendMsg(){
+  var ch=wxChatById(curChatId);
+  if(!ch||wxBusy) return;
+  var text=wxInput.value.trim();
+  if(!text && !pendingImg) return;
+
+  var msg={from:'me', text:text, ts:Date.now()};
+  if(pendingImg){ msg.img={imgId:pendingImg.imgId, desc:pendingImg.desc, visible:pendingImg.visible}; }
+  if(quoteRef){ msg.quote={name:quoteRef.name, text:quoteRef.text}; }
+
+  ch.messages.push(msg);
+  ch.updatedAt=Date.now(); saveWX();
+
+  var willAsk = !!text || !!(msg.img&&msg.img.visible);
+
+  clearQuote(); clearPending();
+  wxInput.value=''; wxInput.style.height='auto'; wxSend.disabled=true;
+  renderWxChat();
+
+  if(willAsk) await wxReply(ch);
+}
+wxSend.addEventListener('click', wxSendMsg);
+wxInput.addEventListener('keydown', function(e){
+  if(e.key==='Enter'&&!e.shiftKey){ e.preventDefault(); wxSendMsg(); }
+});
+
+document.getElementById('speakBtn').addEventListener('click', async function(){
+  var ch=wxChatById(curChatId);
+  if(!ch||ch.type==='group'||wxBusy) return;
+  var c=wxc(ch.contactId); if(!c) return;
+  var ai=chatAiOf(ch);
+  if(!ai){ toast('先去「我的 AI」填 API'); return; }
+
+  wxBusy=true;
+  var btn=this; btn.textContent='TA 正在想…'; btn.disabled=true;
+
+  var last=ch.messages[ch.messages.length-1];
+  var gap='';
+  if(last){
+    var d=Date.now()-(last.ts||ch.updatedAt||Date.now());
+    if(d>86400000) gap='你们已经 '+Math.floor(d/86400000)+' 天没说话了。';
+    else if(d>3600000) gap='你们已经 '+Math.floor(d/3600000)+' 小时没说话了。';
+  }
+
+  var msgs=[{role:'system',content:soloSystem(c)+(ch.summary?('\n\n你们之前的对话摘要：\n'+ch.summary):'')}];
+  ch.messages.slice(ch.summaryUpTo).slice(-12).forEach(function(m){
+    var body=msgPayload(m);
+    if(body) msgs.push({role:m.from==='me'?'user':'assistant',content:body});
+  });
+  msgs.push({role:'user', content:'（'+gap+'现在你先开口，主动给'+(WX.me.name||'对方')+'发一条消息。像真人一样，可以问一句、说件刚想到的事、或者撒个娇。只发一条，不要带括号。）'});
+
+  try{
+    var r=await streamOnce(ai, ch.model||ai.model, msgs, null);
+    var t=(r.content||'').trim();
+    if(t){
+      ch.messages.push({from:c.id, text:t, ts:Date.now(), usage:r.usage});
+      ch.updatedAt=Date.now(); saveWX();
+    }
+  }catch(e){ toast('失败了：'+e.message); }
+  finally{
+    wxBusy=false; btn.textContent='💭 让 TA 先说话'; btn.disabled=false;
+    renderWxChat();
+  }
+});
+
+/* ============ 建群 / 联系人 ============ */
+function openGroupCreator(){
+  var picked={};
+  var btns=WX.contacts.map(function(c){
+    return { label:'⬜ '+cName(c), fn:function(el){
+      if(picked[c.id]){ delete picked[c.id]; el.className=''; el.textContent='⬜ '+cName(c); }
+      else{ picked[c.id]=true; el.className='on'; el.textContent='✅ '+cName(c); }
+    }};
+  });
+  btns.unshift({ label:'— 选择群成员（至少 2 个）—', cls:'sh-title', fn:function(){} });
+  btns.push({ label:'创建群聊', cls:'primary', fn:function(){
+    var ids=Object.keys(picked);
+    if(ids.length<2){ toast('至少选 2 个'); return; }
+    var title=ids.map(function(id){ return cName(wxc(id)); }).join('、');
+    var chat={id:'wxg_'+Date.now(),type:'group',contactIds:ids,title:title.slice(0,18),
+      updatedAt:Date.now(),messages:[],pinned:false,wallpaper:'',model:'',
+      summary:'',summaryUpTo:0,memory:[]};
+    WX.chats.unshift(chat); saveWX(); sheetClose(); openWxChat(chat.id);
+  }});
+  sheetOpen('选择群成员', btns);
+}
+
+function pick(arr){ return arr[Math.floor(Math.random()*arr.length)]; }
+var RP_IDENT=['20岁的摄影师','24岁的调酒师','大学里的助教','隔壁班的学长','刚搬来的邻居','开猫咖的店主','乐队的吉他手','深夜电台主播','健身房教练','游戏陪玩','急诊科医生','画漫画的'];
+var RP_TRAIT=['表面冷淡其实心软','话很少但从不敷衍','嘴上不饶人却很照顾人','温柔但有底线','懒散随性','倔强又好胜','安静、敏感','开朗得有点吵'];
+var RP_REL=['和我是大学同学','是我高中就认识的朋友','住在我楼下','在网上认识三年了','是我前公司的同事','是我表姐的朋友'];
+var RP_STYLE=['说话短，常用句号','爱用省略号，慢半拍','语气轻松，常开玩笑','叫我昵称','爱反问','很少用表情'];
+function randomPersona(){ return '你是'+pick(RP_IDENT)+'，'+pick(RP_TRAIT)+'。'+pick(RP_REL)+'。'; }
+
+var wcEditingId=null, wcAvatarData='', wcModelValue='';
+var wcAvatarEl=document.getElementById('wcAvatar');
+
+function openContactEditor(id){
+  wcEditingId=id;
+  var c=id?wxc(id):null;
+  document.getElementById('wcTitle').textContent=c?'编辑联系人':'新联系人';
+  document.getElementById('wcName').value=c?(c.name||''):'';
+  document.getElementById('wcStyle').value=c?(c.style||''):'';
+  document.getElementById('wcPersona').value=c?(c.persona||''):'';
+  wcAvatarData=c?(c.avatar||''):'';
+  wcModelValue=c?(c.model||''):'';
+  wcAvatarEl.innerHTML=wcAvatarData?('<img src="'+wcAvatarData+'">'):'🙂';
+  document.getElementById('wcModelName').textContent=wcModelValue||'默认';
+
+  var sel=document.getElementById('wcAi'); sel.innerHTML='';
+  if(!AIS.length){
+    var o=document.createElement('option'); o.value=''; o.textContent='（还没有 AI）'; sel.appendChild(o);
+  }
+  AIS.forEach(function(ai){
+    var o=document.createElement('option'); o.value=ai.id;
+    o.textContent=(ai.name||'未命名')+' · '+ai.model; sel.appendChild(o);
+  });
+  sel.value=c&&c.aiId?c.aiId:(AIS[0]?AIS[0].id:'');
+
+  var box=document.getElementById('wcLores'); box.innerHTML='';
+  if(!LORES.length){
+    var h=document.createElement('div'); h.className='hint'; h.textContent='还没有世界书条目。'; box.appendChild(h);
+  }else{
+    LORES.forEach(function(it){
+      var on=c&&(c.loreIds||[]).indexOf(it.id)>=0;
+      var b=document.createElement('button');
+      b.className=on?'mini on':'mini'; b.style.textAlign='left';
+      b.textContent=(on?'✅ ':'⬜ ')+(it.title||'未命名');
+      b.setAttribute('data-lore', it.id);
+      b.addEventListener('click', function(){
+        var isOn=b.textContent.indexOf('✅')===0;
+        b.textContent=(isOn?'⬜ ':'✅ ')+(it.title||'未命名');
+        b.className=isOn?'mini':'mini on';
+      });
+      box.appendChild(b);
+    });
+  }
+  goto('wxcontact');
+}
+document.getElementById('wcRandom').addEventListener('click', function(){
+  document.getElementById('wcPersona').value=randomPersona();
+  document.getElementById('wcStyle').value=pick(RP_STYLE);
+});
+document.getElementById('wcAvatarFile').addEventListener('change', function(e){
+  var f=e.target.files&&e.target.files[0]; if(!f) return;
+  compressImage(f, 600, 0.88, function(url){
+    openCropper(url, function(data){
+      wcAvatarData=data; wcAvatarEl.innerHTML='<img src="'+data+'">';
+    });
+  });
+});
+document.getElementById('wcAvatarClear').addEventListener('click', function(){
+  wcAvatarData=''; wcAvatarEl.innerHTML='🙂';
+});
+document.getElementById('wcModel').addEventListener('click', function(){
+  var aiId=document.getElementById('wcAi').value;
+  if(!aiId){ toast('先填 API'); return; }
+  var ai=aiById(aiId);
+  pickModel(aiId, wcModelValue||(ai?ai.model:''), function(m){
+    wcModelValue=m; document.getElementById('wcModelName').textContent=m;
+  });
+});
+document.getElementById('wcSave').addEventListener('click', function(){
+  var name=document.getElementById('wcName').value.trim();
+  if(!name){ toast('还没填名字'); return; }
+  var loreIds=[];
+  var bs=document.getElementById('wcLores').querySelectorAll('button[data-lore]');
+  for(var i=0;i<bs.length;i++) if(bs[i].textContent.indexOf('✅')===0) loreIds.push(bs[i].getAttribute('data-lore'));
+
+  var data={
+    name:name, avatar:wcAvatarData,
+    style:document.getElementById('wcStyle').value.trim(),
+    persona:document.getElementById('wcPersona').value.trim(),
+    aiId:document.getElementById('wcAi').value,
+    model:wcModelValue, loreIds:loreIds
+  };
+  if(wcEditingId){
+    var c=wxc(wcEditingId);
+    if(c){ for(var k in data) c[k]=data[k]; }
+  }else{
+    data.id='wc_'+Date.now(); data.remark=''; data.memory=[]; WX.contacts.push(data);
+  }
+  saveWX(); setTab('contacts'); toast('已保存');
+});
+document.getElementById('wcDelete').addEventListener('click', function(){
+  if(!wcEditingId){ goto('wx'); return; }
+  var c=wxc(wcEditingId);
+  showModal({
+    title:'删除联系人',
+    text:'删除「'+cName(c)+'」？聊天也会删除。\n\n确认请输入：删除',
+    single:'', okText:'删除',
+    onOk:function(v,s){
+      if((s||'').trim()!=='删除'){ toast('输入不匹配，已取消'); return; }
+      WX.contacts=WX.contacts.filter(function(x){return x.id!==wcEditingId;});
+      WX.chats=WX.chats.filter(function(x){
+        if(x.type==='group'){ x.contactIds=(x.contactIds||[]).filter(function(id){return id!==wcEditingId;}); return x.contactIds.length>1; }
+        return x.contactId!==wcEditingId;
+      });
+      saveWX(); setTab('contacts'); toast('已删除');
+    }
+  });
+});
+
+/* ============ 朋友圈 ============ */
+var momList=document.getElementById('momList'), momInput=document.getElementById('momInput');
+var momBusy=false, momPendingImg=null, momExpanded={};
+
+document.getElementById('momPickImg').addEventListener('click', function(){
+  pickFromAlbum(function(rec){
+    sheetOpen('AI 能看见这张图吗？', [
+      { label:'👁 能看见 → AI 会知道图里是什么', fn:function(){
+          sheetClose();
+          if(!rec.desc){
+            showModal({title:'这张图还没写描述', text:'补一句，AI 才能"看懂"。', multi:'', okText:'补上',
+              onOk:function(v){
+                rec.desc=(v||'').trim();
+                IDB.put(rec,function(){});
+                momPendingImg={imgId:rec.id, desc:rec.desc, visible:true};
+                renderMomPend();
+              }});
+          }else{
+            momPendingImg={imgId:rec.id, desc:rec.desc, visible:true}; renderMomPend();
+          }
+        }},
+      { label:'🙈 看不见 → 只有你自己能看', fn:function(){
+          sheetClose();
+          momPendingImg={imgId:rec.id, desc:rec.desc, visible:false}; renderMomPend();
+        }}
+    ]);
+  });
+});
+function renderMomPend(){
+  var box=document.getElementById('momPendImg');
+  box.innerHTML='';
+  if(!momPendingImg) return;
+  var wrap=document.createElement('div');
+  wrap.style.cssText='display:flex;align-items:center;gap:10px;';
+  var im=document.createElement('img');
+  im.src=imgSrc(momPendingImg.imgId);
+  im.style.cssText='width:56px;height:56px;object-fit:cover;border-radius:12px;';
+  var info=document.createElement('div'); info.className='hint'; info.style.flex='1';
+  info.textContent=momPendingImg.visible?('AI 看得见：'+(momPendingImg.desc||'一张图')):'只有你看得见';
+  var x=document.createElement('button'); x.className='mini'; x.textContent='移除';
+  x.addEventListener('click', function(){ momPendingImg=null; renderMomPend(); });
+  wrap.appendChild(im); wrap.appendChild(info); wrap.appendChild(x);
+  box.appendChild(wrap);
+}
+
+document.getElementById('momPost').addEventListener('click', function(){
+  var t=momInput.value.trim();
+  if(!t && !momPendingImg){ toast('写点什么'); return; }
+  var m={ id:'m_'+Date.now(), text:t, img:momPendingImg, ts:Date.now(), likes:[], comments:[], done:false };
+  WX.moments.unshift(m);
+  momInput.value=''; momPendingImg=null; renderMomPend();
+  saveWX(); renderMoments(); toast('已发表');
+});
+
+function renderMoments(){
+  momList.innerHTML='';
+  document.getElementById('momCount').textContent = WX.moments.length?('共 '+WX.moments.length+' 条'):'还没有动态';
+  if(!WX.moments.length){
+    var e=document.createElement('div'); e.className='tip'; e.style.padding='40px 20px';
+    e.textContent='发一条，然后点「让 TA 们看看」'; momList.appendChild(e); return;
+  }
+  WX.moments.forEach(function(m){
+    if(!Array.isArray(m.comments)) m.comments=[];
+    var box=document.createElement('div'); box.className='mom';
+
+    bindLongPress(box, function(){
+      var opts=[
+        { label:'编辑文字', fn:function(){
+            sheetClose();
+            showModal({title:'编辑', multi:m.text, onOk:function(v){
+              if(v===null) return;
+              m.text=v.trim(); saveWX(); renderMoments(); toast('已修改');
+            }});
+          }},
+        { label:'删除这条朋友圈', cls:'danger', fn:function(){
+            sheetClose();
+            showModal({title:'删除',text:'删除这条动态？',okText:'删除',onOk:function(){
+              WX.moments=WX.moments.filter(function(x){return x.id!==m.id;});
+              saveWX(); renderMoments();
+            }});
+          }}
+      ];
+      sheetOpen('这条朋友圈', opts);
+    });
+
+    var head=document.createElement('div'); head.className='mom-head';
+    head.appendChild(avatarEl(WX.me.avatar, WX.me.name, 42));
+    var hi=document.createElement('div');
+    var nm=document.createElement('div'); nm.className='mom-name'; nm.textContent=WX.me.name||'我';
+    hi.appendChild(nm); head.appendChild(hi);
+    box.appendChild(head);
+
+    if(m.text){
+      var txt=document.createElement('div'); txt.className='mom-text'; txt.textContent=m.text;
+      box.appendChild(txt);
+    }
+    if(m.img){
+      var iw=document.createElement('div'); iw.className='mom-img';
+      iw.appendChild(buildImageNode(m.img));
+      box.appendChild(iw);
+    }
+    var tm=document.createElement('div'); tm.className='mom-time'; tm.textContent=timeText(m.ts);
+    box.appendChild(tm);
+
+    if((m.likes&&m.likes.length)||m.comments.length){
+      var rb=document.createElement('div'); rb.className='mom-react';
+      if(m.likes&&m.likes.length){
+        var lk=document.createElement('div'); lk.className='mom-like';
+        lk.textContent='❤️ '+m.likes.map(function(id){ var c=wxc(id); return c?cName(c):''; }).filter(Boolean).join('、');
+        rb.appendChild(lk);
+      }
+
+      var expanded=!!momExpanded[m.id];
+      var showAll=expanded?m.comments:m.comments.slice(-6);
+      if(!expanded&&m.comments.length>6){
+        var more=document.createElement('div'); more.className='mom-more';
+        more.textContent='展开全部 '+m.comments.length+' 条评论';
+        more.addEventListener('click', function(){ momExpanded[m.id]=true; renderMoments(); });
+        rb.appendChild(more);
+      }
+
+      showAll.forEach(function(cm){
+        var c=wxc(cm.cid);
+        var row=document.createElement('div'); row.className='mom-cmt';
+        if(cm.cid==='me'){
+          var b0=document.createElement('b'); b0.textContent=WX.me.name||'我';
+          row.appendChild(b0);
+          if(cm.toCid){
+            row.appendChild(document.createTextNode(' 回复 '));
+            var bt=document.createElement('b'); bt.textContent=cName(wxc(cm.toCid))||'某人';
+            row.appendChild(bt);
+          }
+          row.appendChild(document.createTextNode('：'+cm.text));
+        }else{
+          var b=document.createElement('b'); b.textContent=(c&&cName(c))||'某人';
+          row.appendChild(b);
+          if(cm.toCid){
+            row.appendChild(document.createTextNode(' 回复 '));
+            var bt2=document.createElement('b');
+            bt2.textContent=cm.toCid==='me'?(WX.me.name||'我'):(cName(wxc(cm.toCid))||'某人');
+            row.appendChild(bt2);
+          }
+          row.appendChild(document.createTextNode('：'+cm.text));
+          var link=document.createElement('span'); link.className='reply-link'; link.textContent='回复';
+          link.addEventListener('click', function(){ replyToComment(m, cm); });
+          row.appendChild(link);
+        }
+
+        bindLongPress(row, function(){
+          sheetOpen('评论', [
+            { label:'回复', fn:function(){ sheetClose(); replyToComment(m, cm); }},
+            { label:'删除这条评论', cls:'danger', fn:function(){
+                sheetClose();
+                m.comments=m.comments.filter(function(x){return x.id!==cm.id;});
+                saveWX(); renderMoments(); toast('已删除');
+              }}
+          ]);
+        });
+        rb.appendChild(row);
+      });
+      box.appendChild(rb);
+
+      if(m.comments.length>=30){
+        var warn=document.createElement('div'); warn.className='mom-warn';
+        warn.textContent='⚠️ 这条已经聊了 '+m.comments.length+' 条，每轮都会重发全部评论，会比较贵。';
+        box.appendChild(warn);
+      }
+    }
+
+    var btn=document.createElement('button'); btn.className='mini mom-btn';
+    btn.textContent=m.done?'叫其他人来看看':'让 TA 们看看';
+    btn.addEventListener('click', function(){ reactMoment(m, btn); });
+    box.appendChild(btn);
+    momList.appendChild(box);
+  });
+}
+
+function replyToComment(m, cm){
+  var c=wxc(cm.cid);
+  showModal({
+    title:'回复 '+(c?cName(c):'TA'), single:'', okText:'发送',
+    onOk:function(v,s){
+      var text=(s||'').trim(); if(!text) return;
+      m.comments.push({id:'c_'+Date.now(), cid:'me', text:text, ts:Date.now(), toCid:cm.cid});
+      saveWX(); renderMoments();
+      askCommentReply(m, cm, text);
+    }
+  });
+}
+
+async function askCommentReply(m, cm, myText){
+  var c=wxc(cm.cid); if(!c) return;
+  var ai=aiById(c.aiId)||aiById(CUR_AI)||AIS[0];
+  if(!ai) return;
+
+  var sys='你是「'+cName(c)+'」，正在朋友圈评论区和「'+(WX.me.name||'我')+'」对话。';
+  if(c.persona) sys+='\n'+c.persona;
+  if(c.style) sys+='\n说话风格：'+c.style;
+  var mb=memoryBlock(c); if(mb) sys+='\n'+mb;
+  sys+='\n规则：像真人发微信，1~2 句，简短口语，不用括号动作，不要复述朋友圈内容。';
+
+  var recent=m.comments.slice(-8).map(function(x){
+    var n=x.cid==='me'?(WX.me.name||'我'):cName(wxc(x.cid));
+    return n+'：'+x.text;
+  }).join('\n');
+
+  var usr='朋友圈内容：「'+(m.text||'')+'」'+
+    (m.img&&m.img.visible?('\n配图：'+(m.img.desc||'一张图')):'')+
+    '\n\n最近的评论：\n'+recent+'\n\n你刚才说：「'+cm.text+'」，对方回你：「'+myText+'」。请回一句。';
+
+  try{
+    var r=await streamOnce(ai, c.model||ai.model,
+      [{role:'system',content:sys},{role:'user',content:usr}], null);
+    var t=(r.content||'').trim();
+    if(t){
+      m.comments.push({id:'c_'+Date.now()+'_x', cid:c.id, text:t, ts:Date.now(), toCid:'me'});
+      saveWX(); renderMoments();
+    }
+  }catch(e){ toast('回复失败：'+e.message); }
+}
+
+async function reactMoment(m, btn){
+  if(momBusy) return;
+  if(!WX.contacts.length){ toast('先去通讯录加人'); return; }
+  var ai=aiById(WX.contacts[0].aiId)||aiById(CUR_AI)||AIS[0];
+  if(!ai){ toast('先去「我的 AI」填 API'); return; }
+
+  var spoke={};
+  (m.comments||[]).forEach(function(cm){ if(cm.cid&&cm.cid!=='me') spoke[cm.cid]=true; });
+  var fresh=WX.contacts.filter(function(c){ return !spoke[c.id]; });
+  if(!fresh.length){ toast('大家都已经来说过话了'); return; }
+
+  momBusy=true; btn.textContent='TA 们正在看…';
+
+  var sys='你们是微信里的联系人，现在一起看一条朋友圈。\n\n';
+  fresh.forEach(function(c){
+    sys+='【'+cName(c)+'】'+(c.persona||'')+(c.style?('；风格：'+c.style):'')+'\n';
+  });
+  if(m.text) sys+='\n朋友圈文字：「'+m.text+'」\n';
+  if(m.img&&m.img.visible) sys+='朋友圈配图：'+(m.img.desc||'一张图')+'\n';
+  if(m.comments.length){
+    var recent=m.comments.slice(-15).map(function(x){
+      var n=x.cid==='me'?(WX.me.name||'我'):cName(wxc(x.cid));
+      return n+'：'+x.text;
+    }).join('\n');
+    sys+='\n评论区已有的对话：\n'+recent+'\n';
+  }
+  sys+='\n规则：像真人。喜欢的点赞；想说话的写一句短评（20 字内）；也可以什么都不说。\n';
+  sys+='输出格式：每人一行，以【名字】开头，后面只能是「赞」或一句评论，不想反应写「无」。';
+
+  try{
+    var r=await streamOnce(ai, ai.model,
+      [{role:'system',content:sys},{role:'user',content:'请写出上面每个人看完之后的反应。'}], null);
+    var parsed=parseMomentReply(r.content, fresh);
+
+    var now=Date.now();
+    parsed.likes.forEach(function(cid){ if(m.likes.indexOf(cid)<0) m.likes.push(cid); });
+    parsed.comments.forEach(function(cm,i){
+      m.comments.push({id:'c_'+now+'_'+i, cid:cm.cid, text:cm.text, ts:now, toCid:null});
+    });
+    m.done=true; saveWX(); renderMoments();
+
+    if(!parsed.likes.length&&!parsed.comments.length) toast('TA 们这次没说话');
+    else toast('TA 们看过了');
+  }catch(e){
+    toast('失败：'+e.message); btn.textContent='再试一次';
+  }finally{ momBusy=false; }
+}
+
+function parseMomentReply(text, contacts){
+  var likes=[], comments=[];
+  var re=/[【\[]([^】\]]+)[】\]]\s*([^\n]*)/g, m;
+  while((m=re.exec(text))){
+    var nm=m[1].trim(), body=(m[2]||'').trim();
+    if(!body) continue;
+    var hit=null;
+    contacts.forEach(function(c){ if(cName(c)===nm||(c.name||'')===nm) hit=c; });
+    if(!hit) contacts.forEach(function(c){ var n2=cName(c); if(n2&&nm.indexOf(n2)>=0) hit=c; });
+    if(!hit) continue;
+    if(/^(赞|点赞|like|❤️)/i.test(body)) likes.push(hit.id);
+    else if(/^(无|跳过|略|none|—|-)$/i.test(body)) continue;
+    else comments.push({cid:hit.id, text:body.slice(0,40)});
+  }
+  return {likes:likes, comments:comments};
+}
+
+/* ============ 经典模块 ============ */
+var convList=document.getElementById('convList'), convCount=document.getElementById('convCount'),
+    aiPick=document.getElementById('aiPick'), aiPickList=document.getElementById('aiPickList');
+
+function renderConvList(){
+  aiPick.classList.add('hidden'); convList.innerHTML='';
+  var list=CONVS.slice().sort(function(a,b){return (b.updatedAt||0)-(a.updatedAt||0);});
+  convCount.textContent=list.length?('共 '+list.length+' 个'):'还没有对话';
+  if(!list.length){ var t=document.createElement('div'); t.className='tip'; t.textContent='点右上角 ＋ 新建'; convList.appendChild(t); return; }
   list.forEach(function(conv){
-    var ai = aiById(conv.aiId);
-    var ch = conv.charOn ? charById(conv.charId) : null;
-
-    var box = document.createElement('div');
-    box.className = 'conv-item';
-
-    var main = document.createElement('div');
-    main.className = 'main';
-
-    var ct = document.createElement('div');
-    ct.className = 'ct';
-    ct.textContent = conv.title || '新对话';
-
-    var cs = document.createElement('div');
-    cs.className = 'cs';
-    cs.textContent = (ai ? (ai.name || 'AI') : 'AI 已删除') +
-                     ' · ' + conv.messages.length + ' 条 · ' + timeText(conv.updatedAt) +
-                     (ch ? ' · 🎭 ' + (ch.name || '角色') : '');
-
-    main.appendChild(ct); main.appendChild(cs);
-
-    var delBtn = document.createElement('button');
-    delBtn.className = 'mini';
-    delBtn.textContent = '删';
-    delBtn.addEventListener('click', function(e){
+    var ai=aiById(conv.aiId), ch=conv.charOn?charById(conv.charId):null;
+    var box=document.createElement('div'); box.className='item';
+    var info=document.createElement('div'); info.className='info';
+    var n=document.createElement('div'); n.className='n'; n.textContent=conv.title||'新对话';
+    var s=document.createElement('div'); s.className='s';
+    s.textContent=(ai?(ai.name||'AI'):'AI 已删除')+' · '+conv.messages.length+' 条 · '+timeText(conv.updatedAt)+(ch?' · 🎭':'');
+    info.appendChild(n); info.appendChild(s);
+    var del=document.createElement('button'); del.className='mini'; del.textContent='删';
+    del.addEventListener('click', function(e){
       e.stopPropagation();
-      if (!confirm('删除对话「' + (conv.title || '新对话') + '」？删了找不回来哦。')) return;
-      CONVS = CONVS.filter(function(c){ return c.id !== conv.id; });
-      if (CUR_CONV === conv.id){ CUR_CONV = ''; STORE.set('currentConvId', ''); }
-      saveConvs();
-      renderConvList();
+      showModal({title:'删除对话',text:'删除「'+(conv.title||'新对话')+'」？',okText:'删除',onOk:function(){
+        CONVS=CONVS.filter(function(c){return c.id!==conv.id;});
+        if(CUR_CONV===conv.id){ CUR_CONV=''; STORE.set('currentConvId',''); }
+        saveConvs(); renderConvList();
+      }});
     });
-
-    box.addEventListener('click', function(){
-      CUR_CONV = conv.id;
-      STORE.set('currentConvId', CUR_CONV);
-      goto('chat');
-    });
-
-    box.appendChild(main);
-    box.appendChild(delBtn);
+    box.appendChild(info); box.appendChild(del);
+    box.addEventListener('click', function(){ CUR_CONV=conv.id; STORE.set('currentConvId',CUR_CONV); goto('chat'); });
     convList.appendChild(box);
   });
 }
-
 document.getElementById('btnNewConv').addEventListener('click', function(){
-  if (!AIS.length){
-    alert('先去「创建 AI」里填好 API 信息');
-    goto('models');
-    return;
-  }
-  if (AIS.length === 1){ createConv(AIS[0].id); return; }
-
-  aiPickList.innerHTML = '';
+  if(!AIS.length){ toast('先去「我的 AI」填 API'); goto('models'); return; }
+  if(AIS.length===1){ createConv(AIS[0].id); return; }
+  aiPickList.innerHTML='';
   AIS.forEach(function(ai){
-    var b = document.createElement('button');
-    b.className = 'primary';
-    b.style.width = '100%';
-    b.textContent = (ai.name || '未命名') + ' · ' + ai.model;
+    var b=document.createElement('button'); b.className='primary'; b.style.width='100%';
+    b.textContent=(ai.name||'未命名')+' · '+ai.model;
     b.addEventListener('click', function(){ createConv(ai.id); });
     aiPickList.appendChild(b);
   });
   aiPick.classList.remove('hidden');
 });
-
 function createConv(aiId){
-  var now = Date.now();
-  var conv = {
-    id: 'cv_' + now,
-    aiId: aiId,
-    charId: '', charOn: false,
-    title: '新对话',
-    createdAt: now, updatedAt: now,
-    messages: []
-  };
-
-  /* 只有一张角色卡时自动挂上，省一步操作 */
-  if (CHARS.length === 1) attachCharTo(conv, CHARS[0].id);
-
-  CONVS.unshift(conv);
-  CUR_CONV = conv.id;
-  saveConvs();
-  STORE.set('currentConvId', CUR_CONV);
-  goto('chat');
+  var now=Date.now();
+  var conv={id:'cv_'+now,aiId:aiId,charId:'',charOn:false,loreIds:[],model:'',
+    title:'新对话',createdAt:now,updatedAt:now,messages:[],summary:'',summaryUpTo:0};
+  CONVS.unshift(conv); CUR_CONV=conv.id; saveConvs();
+  STORE.set('currentConvId',CUR_CONV); goto('chat');
 }
 
-/* 给会话挂角色卡（空会话会插入开场白） */
-function attachCharTo(conv, charId){
-  var ch = charId ? charById(charId) : null;
-  conv.charId = ch ? ch.id : '';
-  conv.charOn = !!ch;
-
-  if (ch && ch.greeting && conv.messages.length === 0){
-    conv.messages.push({ role: 'assistant', content: ch.greeting });
-  }
-  return conv;
-}
-
-/* ==================================================================
-   4. 聊天页
-   ================================================================== */
-var chatList    = document.getElementById('chatList');
-var msgInput    = document.getElementById('msgInput');
-var sendBtn     = document.getElementById('sendBtn');
-var chatTitle   = document.getElementById('chatTitle');
-var chatSub     = document.getElementById('chatSub');
-var balanceText = document.getElementById('balanceText');
-var usageText   = document.getElementById('usageText');
-var charSheet   = document.getElementById('charSheet');
-var charSheetList = document.getElementById('charSheetList');
+var chatList=document.getElementById('chatList'), msgInput=document.getElementById('msgInput'),
+    sendBtn=document.getElementById('sendBtn'), chatTitle=document.getElementById('chatTitle'),
+    chatSub=document.getElementById('chatSub'), balanceText=document.getElementById('balanceText'),
+    usageText=document.getElementById('usageText'), btnModel=document.getElementById('btnModel'),
+    charSheet=document.getElementById('charSheet'), charSheetList=document.getElementById('charSheetList'),
+    loreSheet=document.getElementById('loreSheet'), loreSheetList=document.getElementById('loreSheetList');
+var busy=false;
 
 function openChat(){
-  var conv = currentConv();
-  if (!conv){
-    CUR_CONV = '';
-    STORE.set('currentConvId', '');
-    goto('convs');
-    return;
-  }
-  refreshChatHeader();
-  renderMessages();
-  loadBalance();
+  var conv=currentConv();
+  if(!conv){ CUR_CONV=''; STORE.set('currentConvId',''); goto('convs'); return; }
+  refreshChatHeader(); renderMessages();
+  var ai=aiById(conv.aiId);
+  balanceText.textContent='余额：查询中…';
+  fetchBalance(ai).then(function(v){ balanceText.textContent='余额 '+v; });
 }
-
 function refreshChatHeader(){
-  var conv = currentConv();
-  if (!conv) return;
-  var ai = aiById(conv.aiId);
-  var ch = conv.charOn ? charById(conv.charId) : null;
-
-  chatTitle.textContent = conv.title || '对话';
-  chatSub.textContent = (ai ? (ai.name || 'AI') : 'AI 已删除') +
-                        (ch ? ' · 🎭 ' + (ch.name || '角色') : ' · 无角色卡');
+  var conv=currentConv(); if(!conv) return;
+  var ai=aiById(conv.aiId), ch=conv.charOn?charById(conv.charId):null;
+  chatTitle.textContent=conv.title||'对话';
+  chatSub.textContent=(ai?(ai.name||'AI'):'AI 已删除')+
+    (ch?' · 🎭'+(ch.name||'角色'):' · 无角色卡')+
+    (conv.loreIds.length?' · 📖'+conv.loreIds.length:'')+
+    (conv.summaryUpTo>0?' · 🧠已压缩':'');
+  btnModel.textContent='模型 '+(conv.model||(ai?ai.model:'—'));
 }
-
-/* ---------- 渲染消息（带编辑 / 重新生成）---------- */
 function renderMessages(){
-  var conv = currentConv();
-  var list = conv ? conv.messages : [];
-
-  chatList.innerHTML = '';
-
-  if (!list.length){
-    var t = document.createElement('div');
-    t.className = 'tip';
-    t.textContent = '还没有消息，说点什么吧～';
-    chatList.appendChild(t);
-    return;
+  var conv=currentConv(), list=conv?conv.messages:[];
+  chatList.innerHTML='';
+  if(conv&&conv.summaryUpTo>0&&conv.summary){
+    var dv=document.createElement('div');
+    dv.style.cssText='align-self:center;font-size:11px;color:#b78ba3;background:#fdf2f6;padding:5px 12px;border-radius:12px;';
+    dv.textContent='以上 '+conv.summaryUpTo+' 条已压缩';
+    chatList.appendChild(dv);
   }
-
+  if(!list.length){ var t=document.createElement('div'); t.className='tip'; t.textContent='还没有消息'; chatList.appendChild(t); return; }
   list.forEach(function(m, idx){
-    var cls = 'msg ';
-    if (m.role === 'user') cls += 'me';
-    else if (m.isError)    cls += 'err';
-    else                   cls += 'ai';
-
-    var div = document.createElement('div');
-    div.className = cls;
-    div.textContent = m.content;
-    chatList.appendChild(div);
-
-    if (m.usage){
-      var u = document.createElement('div');
-      u.className = 'usage';
-      u.textContent = '↑' + m.usage.prompt_tokens +
-                      ' ↓' + m.usage.completion_tokens +
-                      ' · 共 ' + m.usage.total_tokens + ' tokens';
+    var cls='msg '+(m.role==='user'?'me':(m.isError?'err':'ai'));
+    var d=document.createElement('div'); d.className=cls; d.textContent=m.content; chatList.appendChild(d);
+    if(m.usage){
+      var u=document.createElement('div'); u.className='usage';
+      u.textContent='↑'+m.usage.prompt_tokens+' ↓'+m.usage.completion_tokens+' · 共 '+m.usage.total_tokens;
       chatList.appendChild(u);
     }
-
-    if (!m.isError){
-      var acts = document.createElement('div');
-      acts.className = 'acts' + (m.role === 'user' ? ' right' : '');
-      if (m.role === 'user'){
-        acts.appendChild(makeAct('✎ 编辑', idx, 'edit'));
-      } else {
-        acts.appendChild(makeAct('↻ 重新生成', idx, 'regen'));
-      }
-      chatList.appendChild(acts);
+    if(!m.isError&&m.content){
+      var acts=document.createElement('div'); acts.className='acts'+(m.role==='user'?' right':'');
+      var b=document.createElement('button'); b.className='act';
+      b.textContent=m.role==='user'?'✎ 编辑':'↻ 重新生成';
+      b.addEventListener('click', function(){
+        if(m.role==='user'){
+          msgInput.value=m.content;
+          msgInput.style.height=Math.min(msgInput.scrollHeight,110)+'px';
+          sendBtn.disabled=false;
+          conv.messages=conv.messages.slice(0,idx); conv.updatedAt=Date.now();
+          if(conv.summaryUpTo>idx) conv.summaryUpTo=idx;
+          saveConvs(); renderMessages(); msgInput.focus();
+        }else{
+          conv.messages=conv.messages.slice(0,idx); conv.updatedAt=Date.now();
+          if(conv.summaryUpTo>idx) conv.summaryUpTo=idx;
+          saveConvs(); renderMessages(); askAI(conv);
+        }
+      });
+      acts.appendChild(b); chatList.appendChild(acts);
     }
   });
-
-  scrollChatToBottom();
+  chatList.scrollTop=chatList.scrollHeight;
 }
 
-function makeAct(label, idx, act){
-  var b = document.createElement('button');
-  b.className = 'act';
-  b.textContent = label;
-  b.setAttribute('data-idx', idx);
-  b.setAttribute('data-act', act);
-  return b;
-}
-
-chatList.addEventListener('click', function(e){
-  var t = e.target;
-  if (!t.classList || !t.classList.contains('act')) return;
-
-  var idx = parseInt(t.getAttribute('data-idx'), 10);
-  var act = t.getAttribute('data-act');
-  var conv = currentConv();
-  if (!conv || isNaN(idx)) return;
-
-  if (act === 'edit'){
-    var m = conv.messages[idx];
-    if (!m || m.role !== 'user') return;
-    msgInput.value = m.content;
-    msgInput.style.height = Math.min(msgInput.scrollHeight, 110) + 'px';
-    sendBtn.disabled = false;
-    /* 截断这条以及它后面的所有消息，改完再发 */
-    conv.messages = conv.messages.slice(0, idx);
-    conv.updatedAt = Date.now();
-    saveConvs();
-    renderMessages();
-    msgInput.focus();
-  }
-
-  if (act === 'regen'){
-    var msg = conv.messages[idx];
-    if (!msg || msg.role !== 'assistant') return;
-    /* 删掉这条 AI 回复（以及它后面的），重新生成 */
-    conv.messages = conv.messages.slice(0, idx);
-    conv.updatedAt = Date.now();
-    saveConvs();
-    renderMessages();
-    askAI(conv);
-  }
-});
-
-function scrollChatToBottom(){
-  chatList.scrollTop = chatList.scrollHeight;
-}
-
-/* ---------- 角色卡选择面板 ---------- */
 document.getElementById('btnChar').addEventListener('click', function(){
-  var conv = currentConv();
-  if (!conv) return;
-  charSheet.classList.remove('hidden');
-  charSheetList.innerHTML = '';
-
-  var none = document.createElement('button');
-  none.textContent = '🚫 不使用角色卡（关闭）';
-  if (!conv.charOn) none.className = 'on';
+  var conv=currentConv(); if(!conv) return;
+  charSheet.classList.remove('hidden'); charSheetList.innerHTML='';
+  var none=document.createElement('button'); none.textContent='🚫 不使用角色卡';
+  if(!conv.charOn) none.className='on';
   none.addEventListener('click', function(){
-    conv.charOn = false;
-    conv.charId = '';
-    saveConvs();
-    charSheet.classList.add('hidden');
-    refreshChatHeader();
+    conv.charOn=false; conv.charId=''; saveConvs();
+    charSheet.classList.add('hidden'); refreshChatHeader();
   });
   charSheetList.appendChild(none);
-
   CHARS.forEach(function(ch){
-    var b = document.createElement('button');
-    b.textContent = (ch.icon || '🎭') + ' ' + (ch.name || '未命名');
-    if (conv.charOn && conv.charId === ch.id) b.className = 'on';
+    var b=document.createElement('button');
+    b.textContent=(ch.icon||'🎭')+' '+(ch.name||'未命名');
+    if(conv.charOn&&conv.charId===ch.id) b.className='on';
     b.addEventListener('click', function(){
-      conv.charOn = true;
-      conv.charId = ch.id;
-      /* 空会话且卡有开场白 → 插入开场白 */
-      if (ch.greeting && conv.messages.length === 0){
-        conv.messages.push({ role: 'assistant', content: ch.greeting });
-      }
-      saveConvs();
-      charSheet.classList.add('hidden');
-      refreshChatHeader();
-      renderMessages();
+      conv.charOn=true; conv.charId=ch.id;
+      if(ch.greeting&&conv.messages.length===0) conv.messages.push({role:'assistant',content:ch.greeting});
+      saveConvs(); charSheet.classList.add('hidden'); refreshChatHeader(); renderMessages();
     });
     charSheetList.appendChild(b);
   });
+});
+document.getElementById('charSheetClose').addEventListener('click', function(){ charSheet.classList.add('hidden'); });
 
-  if (!CHARS.length){
-    var tip = document.createElement('div');
-    tip.className = 'hint';
-    tip.textContent = '还没有角色卡，去首页「角色卡」里建一张吧。';
-    charSheetList.appendChild(tip);
+document.getElementById('btnLore').addEventListener('click', function(){
+  var conv=currentConv(); if(!conv) return;
+  loreSheet.classList.remove('hidden'); renderLoreSheet();
+});
+document.getElementById('loreSheetClose').addEventListener('click', function(){ loreSheet.classList.add('hidden'); });
+
+function renderLoreSheet(){
+  var conv=currentConv(); loreSheetList.innerHTML='';
+  if(!LORES.length){
+    var t=document.createElement('div'); t.className='hint'; t.textContent='还没有世界书条目。'; loreSheetList.appendChild(t); return;
   }
-});
-
-document.getElementById('charSheetClose').addEventListener('click', function(){
-  charSheet.classList.add('hidden');
-});
-
-/* ---------- 系统提示词 ---------- */
-function systemPromptOf(conv){
-  if (!conv || !conv.charOn) return '';
-  var ch = charById(conv.charId);
-  if (!ch) return '';
-
-  var s = '你现在扮演「' + (ch.name || '角色') + '」。\n';
-  if (ch.persona) s += ch.persona + '\n';
-  s += '请始终保持这个身份、语气和口吻，不要跳出角色，不要提到自己是 AI 或语言模型。';
-  return s;
-}
-
-/* ---------- URL 工具 ---------- */
-function apiBase(baseUrl){
-  var b = String(baseUrl || '').trim().replace(/\/+$/, '');
-  if (/\/v\d+$/.test(b)) return b;
-  return b + '/v1';
-}
-function chatUrl(baseUrl){ return apiBase(baseUrl) + '/chat/completions'; }
-
-/* ---------- 核心：请求 AI（流式）---------- */
-async function askAI(conv){
-  if (busy) return;
-
-  var ai = aiById(conv.aiId);
-  if (!ai){ alert('这个对话绑定的 AI 已被删除'); return; }
-
-  var sys = systemPromptOf(conv);
-  var history = [];
-  if (sys) history.push({ role: 'system', content: sys });
-
-  conv.messages.forEach(function(m){
-    if (m.isError || !m.content) return;
-    history.push({ role: m.role, content: m.content });
+  LORES.forEach(function(it){
+    var on=conv.loreIds.indexOf(it.id)>=0;
+    var b=document.createElement('button'); b.className=on?'on':'';
+    b.textContent=(on?'✅ ':'⬜ ')+(it.title||'未命名');
+    b.addEventListener('click', function(){
+      var i=conv.loreIds.indexOf(it.id);
+      if(i>=0) conv.loreIds.splice(i,1); else conv.loreIds.push(it.id);
+      saveConvs(); renderLoreSheet(); refreshChatHeader();
+    });
+    loreSheetList.appendChild(b);
   });
+}
 
-  if (!history.length || history[history.length - 1].role !== 'user') return;
+btnModel.addEventListener('click', function(){
+  var conv=currentConv(); var ai=conv?aiById(conv.aiId):null;
+  if(!ai) return;
+  pickModel(ai.id, conv.model||ai.model, function(m){
+    conv.model=m; saveConvs(); refreshChatHeader(); toast('模型：'+m);
+  });
+});
 
-  busy = true;
-  sendBtn.disabled = true;
-  usageText.textContent = '连接中…';
+document.getElementById('btnCompress').addEventListener('click', function(){
+  var conv=currentConv(); if(!conv) return;
+  var ai=aiById(conv.aiId); if(!ai){ toast('没有可用的 AI'); return; }
+  sheetOpen('上下文压缩', [
+    { label:'🧠 立刻压缩一次', fn:function(){
+        sheetClose(); toast('压缩中…'); doCompressClassic(conv, ai);
+      }},
+    { label:(AUTO_COMPRESS?'✅ 自动压缩：开':'⬜ 自动压缩：关'), fn:function(){
+        AUTO_COMPRESS=!AUTO_COMPRESS; STORE.set('autoCompress',AUTO_COMPRESS);
+        sheetClose(); toast(AUTO_COMPRESS?'已开启自动压缩':'已关闭自动压缩');
+      }}
+  ]);
+});
 
-  var bubble = document.createElement('div');
-  bubble.className = 'msg ai';
-  chatList.appendChild(bubble);
-  chatList.scrollTop = chatList.scrollHeight;
+async function doCompressClassic(conv, ai){
+  var keep=20;
+  if(conv.messages.length<=keep+3){ toast('还不够长，不用压缩'); return; }
+  var upto=conv.messages.length-keep;
+  var lines=[];
+  conv.messages.slice(conv.summaryUpTo, upto).forEach(function(m){
+    if(m.isError||!m.content) return;
+    lines.push((m.role==='user'?'我':'AI')+'：'+m.content);
+  });
+  if(!lines.length){ toast('没有可压缩的内容'); return; }
+  try{
+    var r=await streamOnce(ai, conv.model||ai.model, [
+      {role:'system',content:'把对话压缩成一段记忆摘要，保留人物、事件、约定、偏好、关系进展，去掉寒暄。第三人称，200 字以内，直接输出摘要。'},
+      {role:'user',content:(conv.summary?('已有摘要：\n'+conv.summary+'\n\n新的一段：\n'):'')+lines.join('\n')}
+    ], null);
+    if(r.content&&r.content.trim()){
+      conv.summary=r.content.trim();
+      conv.summaryUpTo=upto;
+      saveConvs(); refreshChatHeader(); renderMessages();
+      toast('已压缩 '+lines.length+' 条');
+    }else toast('压缩失败');
+  }catch(e){ toast('压缩失败：'+e.message); }
+}
 
-  var full = '', reasoning = '', usage = null;
+function systemPromptOf(conv){
+  var p=[];
+  if(conv.charOn){
+    var ch=charById(conv.charId);
+    if(ch){
+      p.push('你现在扮演「'+(ch.name||'角色')+'」。');
+      if(ch.persona) p.push(ch.persona);
+      p.push('请始终保持这个身份、语气和口吻。');
+    }
+  }
+  var tx=[];
+  (conv.loreIds||[]).forEach(function(id){ var it=loreById(id); if(it&&it.content) tx.push('【'+it.title+'】\n'+it.content); });
+  if(tx.length){ p.push('以下设定请遵守：'); p.push(tx.join('\n\n')); }
+  if(conv.summary) p.push('你们之前的对话摘要：\n'+conv.summary);
+  return p.join('\n');
+}
+
+async function askAI(conv){
+  if(busy) return;
+  var ai=aiById(conv.aiId);
+  if(!ai){ toast('这个对话绑定的 AI 已被删除'); return; }
+
+  var sys=systemPromptOf(conv), hist=[];
+  if(sys) hist.push({role:'system',content:sys});
+  conv.messages.slice(conv.summaryUpTo).forEach(function(m){
+    if(m.isError||!m.content) return;
+    hist.push({role:m.role,content:m.content});
+  });
+  if(!hist.length||hist[hist.length-1].role!=='user') return;
+
+  busy=true; sendBtn.disabled=true; usageText.textContent='连接中…';
+  var bubble=document.createElement('div'); bubble.className='msg ai';
+  chatList.appendChild(bubble); chatList.scrollTop=chatList.scrollHeight;
 
   try{
-    var res = await fetch(chatUrl(ai.baseUrl), {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'Authorization': 'Bearer ' + ai.apiKey
-      },
-      body: JSON.stringify({
-        model: ai.model,
-        messages: history,
-        stream: true,
-        stream_options: { include_usage: true }
-      })
+    var r=await streamOnce(ai, conv.model||ai.model, hist, function(full, th){
+      bubble.textContent=full||(th?'💭 思考中…':'…');
+      chatList.scrollTop=chatList.scrollHeight;
     });
-
-    if (!res.ok){
-      var errText = await res.text();
-      throw new Error('HTTP ' + res.status + ' — ' + errText.slice(0, 300));
-    }
-    if (!res.body || !res.body.getReader){
-      throw new Error('这个环境不支持流式读取');
-    }
-
-    var reader = res.body.getReader();
-    var decoder = new TextDecoder('utf-8');
-    var buffer = '';
-
-    while (true){
-      var step = await reader.read();
-      if (step.done) break;
-
-      buffer += decoder.decode(step.value, { stream: true });
-      var lines = buffer.split('\n');
-      buffer = lines.pop();
-
-      for (var i = 0; i < lines.length; i++){
-        var line = lines[i].trim();
-        if (line.indexOf('data:') !== 0) continue;
-        var payload = line.slice(5).trim();
-        if (!payload || payload === '[DONE]') continue;
-
-        var chunk;
-        try{ chunk = JSON.parse(payload); }catch(e){ continue; }
-
-        if (chunk.usage) usage = chunk.usage;
-
-        var choice = chunk.choices && chunk.choices[0];
-        var delta = choice && choice.delta;
-        if (!delta) continue;
-
-        if (delta.reasoning_content){
-          reasoning += delta.reasoning_content;
-          usageText.textContent = '💭 思考中…';
-        }
-        if (delta.content){
-          full += delta.content;
-          bubble.textContent = full;
-          chatList.scrollTop = chatList.scrollHeight;
-        }
-      }
-    }
-
-    if (!full && reasoning) full = reasoning;
-
-    conv.messages.push({
-      role: 'assistant',
-      content: full || '（空回复）',
-      usage: usage
-    });
-    conv.updatedAt = Date.now();
-    saveConvs();
-
-    usageText.textContent = usage
-      ? ('本轮 ↑' + usage.prompt_tokens + ' ↓' + usage.completion_tokens + ' 共 ' + usage.total_tokens)
-      : '';
-
-  }catch(err){
-    conv.messages.push({
-      role: 'assistant',
-      content: '❌ 请求失败：' + err.message,
-      isError: true
-    });
-    conv.updatedAt = Date.now();
-    saveConvs();
-    usageText.textContent = '请求失败';
+    conv.messages.push({role:'assistant',content:r.content||'（空回复）',usage:r.usage});
+    conv.updatedAt=Date.now(); saveConvs();
+    usageText.textContent=r.usage?('↑'+r.usage.prompt_tokens+' ↓'+r.usage.completion_tokens+' 共 '+r.usage.total_tokens):'';
+  }catch(e){
+    conv.messages.push({role:'assistant',content:'❌ 请求失败：'+e.message,isError:true});
+    conv.updatedAt=Date.now(); saveConvs();
+    usageText.textContent='请求失败';
   }finally{
-    busy = false;
-    renderMessages();
-    sendBtn.disabled = !msgInput.value.trim();
+    busy=false; renderMessages(); sendBtn.disabled=!msgInput.value.trim();
+  }
+  if(AUTO_COMPRESS && (conv.messages.length-conv.summaryUpTo)>40){
+    doCompressClassic(conv, ai);
   }
 }
 
-/* ---------- 发送 ---------- */
 async function sendMessage(){
-  var conv = currentConv();
-  if (!conv){ alert('先新建一个对话'); goto('convs'); return; }
-  if (busy) return;
+  var conv=currentConv();
+  if(!conv){ toast('先新建一个对话'); goto('convs'); return; }
+  if(busy) return;
+  var text=msgInput.value.trim(); if(!text) return;
 
-  var text = msgInput.value.trim();
-  if (!text) return;
+  conv.messages.push({role:'user',content:text});
+  if(!conv.title||conv.title==='新对话') conv.title=text.slice(0,16);
+  conv.updatedAt=Date.now(); saveConvs();
 
-  conv.messages.push({ role: 'user', content: text });
-  if (!conv.title || conv.title === '新对话') conv.title = text.slice(0, 16);
-  conv.updatedAt = Date.now();
-  saveConvs();
-
-  msgInput.value = '';
-  msgInput.style.height = 'auto';
-  sendBtn.disabled = true;
-  refreshChatHeader();
-  renderMessages();
-
+  msgInput.value=''; msgInput.style.height='auto'; sendBtn.disabled=true;
+  refreshChatHeader(); renderMessages();
   await askAI(conv);
 }
-
 sendBtn.addEventListener('click', sendMessage);
-
 msgInput.addEventListener('keydown', function(e){
-  if (e.key === 'Enter' && !e.shiftKey){
-    e.preventDefault();
-    sendMessage();
-  }
+  if(e.key==='Enter'&&!e.shiftKey){ e.preventDefault(); sendMessage(); }
 });
-
 msgInput.addEventListener('input', function(){
-  msgInput.style.height = 'auto';
-  msgInput.style.height = Math.min(msgInput.scrollHeight, 110) + 'px';
-  sendBtn.disabled = !msgInput.value.trim();
+  msgInput.style.height='auto';
+  msgInput.style.height=Math.min(msgInput.scrollHeight,110)+'px';
+  sendBtn.disabled=!msgInput.value.trim();
 });
 
-/* ==================================================================
-   5. 角色卡页面
-   ================================================================== */
-var charList      = document.getElementById('charList');
-var charCount     = document.getElementById('charCount');
-var charFormTitle = document.getElementById('charFormTitle');
-var chIcon        = document.getElementById('chIcon');
-var chName        = document.getElementById('chName');
-var chPersona     = document.getElementById('chPersona');
-var chGreeting    = document.getElementById('chGreeting');
-var editingCharId = null;
+/* 角色卡 */
+var charList=document.getElementById('charList'), charCount=document.getElementById('charCount'),
+    charFormTitle=document.getElementById('charFormTitle'), chIcon=document.getElementById('chIcon'),
+    chName=document.getElementById('chName'), chPersona=document.getElementById('chPersona'),
+    chGreeting=document.getElementById('chGreeting');
+var editingCharId=null;
 
 function renderCharList(){
-  charList.innerHTML = '';
-  charCount.textContent = CHARS.length ? ('共 ' + CHARS.length + ' 张') : '还没有角色卡';
-
-  if (!CHARS.length){
-    var t = document.createElement('div');
-    t.className = 'tip';
-    t.textContent = '在下面新建第一张角色卡吧';
-    charList.appendChild(t);
-    return;
-  }
-
+  charList.innerHTML='';
+  charCount.textContent=CHARS.length?('共 '+CHARS.length+' 张'):'还没有角色卡';
+  if(!CHARS.length){ var t=document.createElement('div'); t.className='tip'; t.textContent='在下面新建'; charList.appendChild(t); return; }
   CHARS.forEach(function(ch){
-    var box = document.createElement('div');
-    box.className = 'item';
-
-    var ic = document.createElement('div');
-    ic.className = 'ic';
-    ic.textContent = ch.icon || '🎭';
-
-    var info = document.createElement('div');
-    info.className = 'info';
-    var n = document.createElement('div'); n.className = 'n'; n.textContent = ch.name || '未命名';
-    var s = document.createElement('div'); s.className = 's';
-    s.textContent = (ch.persona || '').replace(/\s+/g, ' ').slice(0, 30) || '（没有人设）';
+    var box=document.createElement('div'); box.className='item';
+    var ic=document.createElement('div'); ic.className='ic'; ic.textContent=ch.icon||'🎭';
+    var info=document.createElement('div'); info.className='info';
+    var n=document.createElement('div'); n.className='n'; n.textContent=ch.name||'未命名';
+    var s=document.createElement('div'); s.className='s';
+    s.textContent=(ch.persona||'').replace(/\s+/g,' ').slice(0,30)||'（没有人设）';
     info.appendChild(n); info.appendChild(s);
-
-    var editBtn = document.createElement('button');
-    editBtn.className = 'mini';
-    editBtn.textContent = '编辑';
-    editBtn.addEventListener('click', function(){
-      editingCharId = ch.id;
-      chIcon.value = ch.icon || '';
-      chName.value = ch.name || '';
-      chPersona.value = ch.persona || '';
-      chGreeting.value = ch.greeting || '';
-      charFormTitle.textContent = '编辑：' + (ch.name || '未命名');
-      window.scrollTo(0, 0);
+    var ed=document.createElement('button'); ed.className='mini'; ed.textContent='编辑';
+    ed.addEventListener('click', function(){
+      editingCharId=ch.id; chIcon.value=ch.icon||''; chName.value=ch.name||'';
+      chPersona.value=ch.persona||''; chGreeting.value=ch.greeting||'';
+      charFormTitle.textContent='编辑：'+(ch.name||'未命名');
     });
-
-    var delBtn = document.createElement('button');
-    delBtn.className = 'mini';
-    delBtn.textContent = '删';
-    delBtn.addEventListener('click', function(){
-      if (!confirm('删除角色卡「' + (ch.name || '未命名') + '」？')) return;
-      CHARS = CHARS.filter(function(x){ return x.id !== ch.id; });
-      CONVS.forEach(function(c){
-        if (c.charId === ch.id){ c.charOn = false; c.charId = ''; }
-      });
-      saveChars(); saveConvs();
-      editingCharId = null;
-      charFormTitle.textContent = '新建角色卡';
-      renderCharList();
+    var de=document.createElement('button'); de.className='mini'; de.textContent='删';
+    de.addEventListener('click', function(){
+      showModal({title:'删除角色卡',text:'删除「'+(ch.name||'未命名')+'」？',okText:'删除',onOk:function(){
+        CHARS=CHARS.filter(function(x){return x.id!==ch.id;});
+        CONVS.forEach(function(c){ if(c.charId===ch.id){ c.charOn=false; c.charId=''; } });
+        saveChars(); saveConvs();
+        editingCharId=null; charFormTitle.textContent='新建角色卡'; renderCharList();
+      }});
     });
-
-    box.appendChild(ic); box.appendChild(info);
-    box.appendChild(editBtn); box.appendChild(delBtn);
+    box.appendChild(ic); box.appendChild(info); box.appendChild(ed); box.appendChild(de);
     charList.appendChild(box);
   });
 }
-
 document.getElementById('chSave').addEventListener('click', function(){
-  var name = chName.value.trim();
-  if (!name){ alert('至少给它起个名字吧'); return; }
-
-  var data = {
-    icon: chIcon.value.trim() || '🎭',
-    name: name,
-    persona: chPersona.value.trim(),
-    greeting: chGreeting.value.trim()
-  };
-
-  if (editingCharId){
-    CHARS.forEach(function(ch){
-      if (ch.id === editingCharId){
-        ch.icon = data.icon; ch.name = data.name;
-        ch.persona = data.persona; ch.greeting = data.greeting;
-      }
-    });
-  } else {
-    data.id = 'ch_' + Date.now();
-    CHARS.push(data);
-  }
-
-  saveChars();
-  editingCharId = null;
-  charFormTitle.textContent = '新建角色卡';
-  chIcon.value = ''; chName.value = ''; chPersona.value = ''; chGreeting.value = '';
-  renderCharList();
-  alert('角色卡已保存～');
+  var name=chName.value.trim();
+  if(!name){ toast('至少起个名字'); return; }
+  var data={icon:chIcon.value.trim()||'🎭',name:name,persona:chPersona.value.trim(),greeting:chGreeting.value.trim()};
+  if(editingCharId){
+    CHARS.forEach(function(ch){ if(ch.id===editingCharId){ for(var k in data) ch[k]=data[k]; } });
+  }else{ data.id='ch_'+Date.now(); CHARS.push(data); }
+  saveChars(); editingCharId=null; charFormTitle.textContent='新建角色卡';
+  chIcon.value=''; chName.value=''; chPersona.value=''; chGreeting.value='';
+  renderCharList(); toast('已保存');
 });
-
 document.getElementById('chReset').addEventListener('click', function(){
-  editingCharId = null;
-  charFormTitle.textContent = '新建角色卡';
-  chIcon.value = ''; chName.value = ''; chPersona.value = ''; chGreeting.value = '';
+  editingCharId=null; charFormTitle.textContent='新建角色卡';
+  chIcon.value=''; chName.value=''; chPersona.value=''; chGreeting.value='';
+});
+document.getElementById('charFile').addEventListener('change', function(e){
+  var f=e.target.files&&e.target.files[0]; if(!f) return;
+  var r=new FileReader();
+  r.onload=function(){ document.getElementById('charImportText').value=r.result;
+    document.getElementById('charImportHint').textContent='文件已读入，点「导入」'; };
+  r.readAsText(f);
+});
+document.getElementById('charImportBtn').addEventListener('click', function(){
+  var box=document.getElementById('charImportText'), hint=document.getElementById('charImportHint');
+  var raw=box.value.trim();
+  if(!raw){ hint.textContent='先选文件或粘贴 JSON'; return; }
+  var o; try{ o=JSON.parse(raw); }catch(e){ hint.textContent='JSON 不对：'+e.message; return; }
+  var d=o.data?o.data:o, parts=[];
+  if(d.description) parts.push(d.description);
+  if(d.personality) parts.push('性格：'+d.personality);
+  if(d.scenario) parts.push('场景：'+d.scenario);
+  if(d.mes_example) parts.push('对话示例：\n'+d.mes_example);
+  var card={id:'ch_'+Date.now(),icon:d.icon||'🎭',name:d.name||d.char_name||'导入的角色',
+    persona:parts.join('\n\n'),greeting:d.first_mes||d.greeting||''};
+  if(!card.persona&&!card.greeting){ hint.textContent='没找到可用字段'; return; }
+  CHARS.push(card); saveChars(); box.value='';
+  hint.textContent='已导入：「'+card.name+'」'; renderCharList();
 });
 
-/* ---------- 导入 JSON 角色卡 ---------- */
-document.getElementById('btnImport').addEventListener('click', function(){
-  var box = document.getElementById('importJson');
-  var hint = document.getElementById('importHint');
-  var raw = box.value.trim();
-  if (!raw){ hint.textContent = '先粘贴 JSON'; return; }
+/* 世界书 */
+var loreList=document.getElementById('loreList'), loreCount=document.getElementById('loreCount'),
+    loreFormTitle=document.getElementById('loreFormTitle'), lrTitle=document.getElementById('lrTitle'),
+    lrContent=document.getElementById('lrContent');
+var editingLoreId=null;
 
-  var o;
-  try{ o = JSON.parse(raw); }
-  catch(e){ hint.textContent = 'JSON 格式不对：' + e.message; return; }
-
-  var d = o.data ? o.data : o;   /* 兼容 v2 卡 */
-
-  var parts = [];
-  if (d.description) parts.push(d.description);
-  if (d.personality) parts.push('性格：' + d.personality);
-  if (d.scenario)    parts.push('场景：' + d.scenario);
-  if (d.mes_example) parts.push('对话示例：\n' + d.mes_example);
-
-  var card = {
-    id: 'ch_' + Date.now(),
-    icon: d.icon || '🎭',
-    name: d.name || d.char_name || '导入的角色',
-    persona: parts.join('\n\n'),
-    greeting: d.first_mes || d.greeting || ''
-  };
-
-  if (!card.persona && !card.greeting){
-    hint.textContent = '没找到可用的字段（description / personality / first_mes）';
-    return;
+function renderLoreList(){
+  loreList.innerHTML='';
+  loreCount.textContent=LORES.length?('共 '+LORES.length+' 条'):'还没有条目';
+  if(!LORES.length){ var t=document.createElement('div'); t.className='tip'; t.textContent='在下面新建，或导入'; loreList.appendChild(t); return; }
+  LORES.forEach(function(it){
+    var box=document.createElement('div'); box.className='item';
+    var info=document.createElement('div'); info.className='info';
+    var n=document.createElement('div'); n.className='n'; n.textContent=it.title||'未命名';
+    var s=document.createElement('div'); s.className='s';
+    s.textContent=(it.content||'').replace(/\s+/g,' ').slice(0,34);
+    info.appendChild(n); info.appendChild(s);
+    var ed=document.createElement('button'); ed.className='mini'; ed.textContent='编辑';
+    ed.addEventListener('click', function(){
+      editingLoreId=it.id; lrTitle.value=it.title||''; lrContent.value=it.content||'';
+      loreFormTitle.textContent='编辑：'+(it.title||'未命名');
+    });
+    var de=document.createElement('button'); de.className='mini'; de.textContent='删';
+    de.addEventListener('click', function(){
+      showModal({title:'删除条目',text:'删除「'+(it.title||'未命名')+'」？',okText:'删除',onOk:function(){
+        LORES=LORES.filter(function(x){return x.id!==it.id;});
+        CONVS.forEach(function(c){ c.loreIds=(c.loreIds||[]).filter(function(id){return id!==it.id;}); });
+        WX.contacts.forEach(function(c){ c.loreIds=(c.loreIds||[]).filter(function(id){return id!==it.id;}); });
+        saveLores(); saveConvs(); saveWX();
+        editingLoreId=null; loreFormTitle.textContent='新建条目'; renderLoreList();
+      }});
+    });
+    box.appendChild(info); box.appendChild(ed); box.appendChild(de);
+    loreList.appendChild(box);
+  });
+}
+document.getElementById('lrSave').addEventListener('click', function(){
+  var title=lrTitle.value.trim()||'未命名', content=lrContent.value.trim();
+  if(!content){ toast('内容不能为空'); return; }
+  if(editingLoreId){
+    LORES.forEach(function(it){ if(it.id===editingLoreId){ it.title=title; it.content=content; } });
+  }else{ LORES.push({id:'lr_'+Date.now(),title:title,content:content}); }
+  saveLores(); editingLoreId=null; loreFormTitle.textContent='新建条目';
+  lrTitle.value=''; lrContent.value=''; renderLoreList(); toast('已保存');
+});
+document.getElementById('lrReset').addEventListener('click', function(){
+  editingLoreId=null; loreFormTitle.textContent='新建条目'; lrTitle.value=''; lrContent.value='';
+});
+document.getElementById('lrFile').addEventListener('change', function(e){
+  var f=e.target.files&&e.target.files[0]; if(!f) return;
+  var r=new FileReader();
+  r.onload=function(){ document.getElementById('lrImportText').value=r.result;
+    document.getElementById('lrImportHint').textContent='文件已读入，点「导入」'; };
+  r.readAsText(f);
+});
+document.getElementById('lrImportBtn').addEventListener('click', function(){
+  var raw=document.getElementById('lrImportText').value.trim();
+  var hint=document.getElementById('lrImportHint');
+  if(!raw){ hint.textContent='先选文件或粘贴 JSON'; return; }
+  var items; try{ items=parseLoreJson(raw); }catch(e){ hint.textContent='解析失败：'+e.message; return; }
+  if(!items.length){ hint.textContent='没解析出条目'; return; }
+  var now=Date.now();
+  items.forEach(function(it,i){ LORES.push({id:'lr_'+now+'_'+i,title:it.title||'导入条目',content:it.content}); });
+  saveLores(); document.getElementById('lrImportText').value='';
+  hint.textContent='已导入 '+items.length+' 条'; renderLoreList();
+});
+function parseLoreJson(raw){
+  var o=JSON.parse(raw), out=[];
+  function add(t,c){ if(!c) return; c=String(c).trim(); if(!c) return; out.push({title:t||'导入的条目',content:c}); }
+  function walk(x,d){
+    if(!x||d>8) return;
+    if(Array.isArray(x)){ x.forEach(function(e){ walk(e,d+1); }); return; }
+    if(typeof x==='string'||typeof x!=='object') return;
+    if(typeof x.content==='string'&&x.content.trim()){
+      var k=x.key||x.keys||[];
+      add(x.name||x.title||x.comment||(Array.isArray(k)?k[0]:k)||'导入的条目', x.content); return;
+    }
+    if(x.entries){
+      var es=Array.isArray(x.entries)?x.entries:Object.keys(x.entries).map(function(kk){return x.entries[kk];});
+      es.forEach(function(e){ walk(e,d+1); }); return;
+    }
+    if(x.data){ walk(x.data,d+1); return; }
+    if(typeof x.text==='string'){ add(x.name||x.title||'导入的条目',x.text); return; }
+    if(typeof x.prompt==='string'){ add(x.name||x.title||'导入的条目',x.prompt); return; }
+    if(typeof x.value==='string'){ add(x.name||x.title||'导入的条目',x.value); return; }
   }
+  walk(o,0);
+  if(!out.length) throw new Error('没认出来这是什么格式');
+  return out;
+}
 
-  CHARS.push(card);
-  saveChars();
-  box.value = '';
-  hint.textContent = '已导入：「' + card.name + '」';
-  renderCharList();
-});
-
-/* ==================================================================
-   6. 创建 AI
-   ================================================================== */
-var aiList    = document.getElementById('aiList');
-var fName     = document.getElementById('aiName');
-var fBase     = document.getElementById('aiBase');
-var fKey      = document.getElementById('aiKey');
-var fModel    = document.getElementById('aiModel');
-var formTitle = document.getElementById('formTitle');
-var editingId = null;
+/* 我的 AI */
+var aiList=document.getElementById('aiList'), fName=document.getElementById('aiName'),
+    fBase=document.getElementById('aiBase'), fKey=document.getElementById('aiKey'),
+    fModel=document.getElementById('aiModel'), formTitle=document.getElementById('formTitle');
+var editingId=null;
 
 function renderAiList(){
-  aiList.innerHTML = '';
-
-  if (!AIS.length){
-    var t = document.createElement('div');
-    t.className = 'tip';
-    t.textContent = '还没有 AI，在下面填一个吧。';
-    aiList.appendChild(t);
-    return;
-  }
-
+  aiList.innerHTML='';
+  if(!AIS.length){ var t=document.createElement('div'); t.className='tip'; t.textContent='还没有 AI'; aiList.appendChild(t); return; }
   AIS.forEach(function(ai){
-    var box = document.createElement('div');
-    box.className = 'item' + (ai.id === CUR_AI ? ' on' : '');
-
-    var info = document.createElement('div');
-    info.className = 'info';
-    var n = document.createElement('div'); n.className = 'n'; n.textContent = ai.name || '未命名';
-    var s = document.createElement('div'); s.className = 's'; s.textContent = ai.model + ' · ' + ai.baseUrl;
+    var box=document.createElement('div'); box.className='item'+(ai.id===CUR_AI?' on':'');
+    var info=document.createElement('div'); info.className='info';
+    var n=document.createElement('div'); n.className='n'; n.textContent=ai.name||'未命名';
+    var s=document.createElement('div'); s.className='s'; s.textContent=ai.model+' · '+ai.baseUrl;
     info.appendChild(n); info.appendChild(s);
-
-    var useBtn = document.createElement('button');
-    useBtn.className = 'mini';
-    useBtn.textContent = (ai.id === CUR_AI) ? '默认' : '设默认';
-    useBtn.addEventListener('click', function(){
-      CUR_AI = ai.id; STORE.set('currentAiId', CUR_AI); renderAiList();
+    var us=document.createElement('button'); us.className='mini';
+    us.textContent=(ai.id===CUR_AI)?'默认':'设默认';
+    us.addEventListener('click', function(){ CUR_AI=ai.id; STORE.set('currentAiId',CUR_AI); renderAiList(); });
+    var ed=document.createElement('button'); ed.className='mini'; ed.textContent='编辑';
+    ed.addEventListener('click', function(){
+      editingId=ai.id; fName.value=ai.name; fBase.value=ai.baseUrl;
+      fKey.value=ai.apiKey; fModel.value=ai.model; formTitle.textContent='编辑：'+(ai.name||'未命名');
     });
-
-    var editBtn = document.createElement('button');
-    editBtn.className = 'mini';
-    editBtn.textContent = '编辑';
-    editBtn.addEventListener('click', function(){
-      editingId = ai.id;
-      fName.value = ai.name; fBase.value = ai.baseUrl;
-      fKey.value = ai.apiKey; fModel.value = ai.model;
-      formTitle.textContent = '编辑：' + (ai.name || '未命名');
+    var de=document.createElement('button'); de.className='mini'; de.textContent='删';
+    de.addEventListener('click', function(){
+      showModal({title:'删除 AI',text:'删除「'+(ai.name||'未命名')+'」？',okText:'删除',onOk:function(){
+        AIS=AIS.filter(function(x){return x.id!==ai.id;});
+        if(CUR_AI===ai.id) CUR_AI=AIS.length?AIS[0].id:'';
+        saveAis(); STORE.set('currentAiId',CUR_AI);
+        editingId=null; formTitle.textContent='新建 AI'; renderAiList(); toast('已删除');
+      }});
     });
-
-    var delBtn = document.createElement('button');
-    delBtn.className = 'mini';
-    delBtn.textContent = '删';
-    delBtn.addEventListener('click', function(){
-      if (!confirm('删除「' + (ai.name || '未命名') + '」？\n绑定它的对话会保留，但没法继续聊。')) return;
-      AIS = AIS.filter(function(x){ return x.id !== ai.id; });
-      if (CUR_AI === ai.id) CUR_AI = AIS.length ? AIS[0].id : '';
-      saveAis(); STORE.set('currentAiId', CUR_AI);
-      editingId = null; formTitle.textContent = '新建 AI';
-      renderAiList();
-    });
-
-    box.appendChild(info); box.appendChild(useBtn);
-    box.appendChild(editBtn); box.appendChild(delBtn);
+    box.appendChild(info); box.appendChild(us); box.appendChild(ed); box.appendChild(de);
     aiList.appendChild(box);
   });
 }
-
 document.getElementById('aiSave').addEventListener('click', function(){
-  var name = fName.value.trim() || '我的 AI';
-  var baseUrl = fBase.value.trim();
-  var apiKey = fKey.value.trim();
-  var model = fModel.value.trim();
-
-  if (!baseUrl || !apiKey || !model){
-    alert('Base URL、API Key、模型名 三个都要填哦');
-    return;
+  var name=fName.value.trim()||'我的 AI', baseUrl=fBase.value.trim(),
+      apiKey=fKey.value.trim(), model=fModel.value.trim();
+  if(!baseUrl||!apiKey||!model){ toast('三项都要填'); return; }
+  if(editingId){
+    AIS.forEach(function(ai){ if(ai.id===editingId){
+      ai.name=name; ai.baseUrl=baseUrl; ai.apiKey=apiKey; ai.model=model;
+    }});
+    STORE.set('models_'+editingId,null);
+  }else{
+    var id='ai_'+Date.now();
+    AIS.push({id:id,name:name,baseUrl:baseUrl,apiKey:apiKey,model:model});
+    if(!CUR_AI) CUR_AI=id;
   }
-
-  if (editingId){
-    AIS.forEach(function(ai){
-      if (ai.id === editingId){
-        ai.name = name; ai.baseUrl = baseUrl; ai.apiKey = apiKey; ai.model = model;
-      }
-    });
-  } else {
-    var id = 'ai_' + Date.now();
-    AIS.push({ id: id, name: name, baseUrl: baseUrl, apiKey: apiKey, model: model });
-    if (!CUR_AI) CUR_AI = id;
-  }
-
-  saveAis(); STORE.set('currentAiId', CUR_AI);
-  editingId = null; formTitle.textContent = '新建 AI';
-  fName.value = ''; fBase.value = ''; fKey.value = ''; fModel.value = '';
-  renderAiList();
-  alert('已保存～');
+  saveAis(); STORE.set('currentAiId',CUR_AI);
+  editingId=null; formTitle.textContent='新建 AI';
+  fName.value=''; fBase.value=''; fKey.value=''; fModel.value='';
+  renderAiList(); toast('已保存');
 });
-
 document.getElementById('aiReset').addEventListener('click', function(){
-  editingId = null; formTitle.textContent = '新建 AI';
-  fName.value = ''; fBase.value = ''; fKey.value = ''; fModel.value = '';
+  editingId=null; formTitle.textContent='新建 AI';
+  fName.value=''; fBase.value=''; fKey.value=''; fModel.value='';
 });
-
-var presetBtns = document.querySelectorAll('[data-preset]');
-for (var p = 0; p < presetBtns.length; p++){
-  presetBtns[p].addEventListener('click', function(){
-    var kind = this.getAttribute('data-preset');
-    if (kind === 'sf'){
-      fBase.value = 'https://api.siliconflow.cn/v1';
-      fModel.value = 'Qwen/Qwen2.5-7B-Instruct';
-      if (!fName.value) fName.value = '硅基流动';
-    } else if (kind === 'ds'){
-      fBase.value = 'https://api.deepseek.com';
-      fModel.value = 'deepseek-chat';
-      if (!fName.value) fName.value = 'DeepSeek';
-    }
-  });
-}
-
-document.getElementById('btnModels').addEventListener('click', async function(){
-  var baseUrl = fBase.value.trim();
-  var apiKey = fKey.value.trim();
-  var hint = document.getElementById('modelListHint');
-
-  if (!baseUrl || !apiKey){ hint.textContent = '先填 Base URL 和 API Key'; return; }
-  hint.textContent = '查询中…';
-
-  try{
-    var res = await fetch(apiBase(baseUrl) + '/models', {
-      headers: { 'Authorization': 'Bearer ' + apiKey }
+var pb2=document.querySelectorAll('[data-preset]');
+for(var p=0;p<pb2.length;p++){
+  (function(el){
+    el.addEventListener('click', function(){
+      var k=el.getAttribute('data-preset');
+      if(k==='sf'){ fBase.value='https://api.siliconflow.cn/v1'; fModel.value='Qwen/Qwen2.5-7B-Instruct'; if(!fName.value) fName.value='硅基流动'; }
+      else if(k==='ds'){ fBase.value='https://api.deepseek.com'; fModel.value='deepseek-chat'; if(!fName.value) fName.value='DeepSeek'; }
     });
-    var raw = await res.text();
-    if (!res.ok) throw new Error('HTTP ' + res.status + ' ' + raw.slice(0, 150));
-
-    var json = JSON.parse(raw);
-    var arr = json.data || json.models || [];
-    if (!arr.length){ hint.textContent = '没返回列表：' + raw.slice(0, 200); return; }
-
-    var names = arr.map(function(m){ return m.id || m.name || m; });
-    hint.textContent = '可用模型（' + names.length + ' 个）：' + names.join('、');
-  }catch(e){
-    hint.textContent = '查询失败：' + e.message;
-  }
+  })(pb2[p]);
+}
+document.getElementById('btnModels').addEventListener('click', async function(){
+  var baseUrl=fBase.value.trim(), apiKey=fKey.value.trim(), hint=document.getElementById('modelListHint');
+  if(!baseUrl||!apiKey){ hint.textContent='先填 Base URL 和 Key'; return; }
+  hint.textContent='查询中…';
+  try{
+    var res=await fetch(apiBase(baseUrl)+'/models',{headers:{Authorization:'Bearer '+apiKey}});
+    var raw=await res.text();
+    if(!res.ok) throw new Error('HTTP '+res.status);
+    var j=JSON.parse(raw), a=j.data||j.models||[];
+    var names=a.map(function(m){return m.id||m.name||m;});
+    hint.textContent='可用模型（'+names.length+'）：'+names.join('、');
+  }catch(e){ hint.textContent='查询失败：'+e.message; }
+});
+document.getElementById('btnBalance').addEventListener('click', function(){
+  var conv=currentConv(); var ai=conv?aiById(conv.aiId):null;
+  balanceText.textContent='余额：查询中…';
+  fetchBalance(ai).then(function(v){ balanceText.textContent='余额 '+v; });
 });
 
-/* ==================================================================
-   7. 余额
-   ================================================================== */
-function balanceUrlOf(baseUrl){
-  var b = String(baseUrl || '').toLowerCase();
-  if (b.indexOf('siliconflow') >= 0) return apiBase(baseUrl) + '/user/info';
-  if (b.indexOf('deepseek') >= 0) return apiBase(baseUrl).replace(/\/v\d+$/, '') + '/user/balance';
-  return null;
-}
-function parseBalance(json){
-  if (json && json.data && json.data.totalBalance !== undefined) return '¥' + json.data.totalBalance;
-  if (json && json.balance_infos && json.balance_infos.length){
-    var b = json.balance_infos[0];
-    return (b.currency || '') + ' ' + (b.total_balance || b.granted_balance || '?');
-  }
-  return null;
-}
-async function loadBalance(){
-  var conv = currentConv();
-  var ai = conv ? aiById(conv.aiId) : null;
-  if (!ai){ balanceText.textContent = '余额：—'; return; }
-
-  var url = balanceUrlOf(ai.baseUrl);
-  if (!url){ balanceText.textContent = '余额：该服务不支持查询'; return; }
-
-  balanceText.textContent = '余额：查询中…';
-  try{
-    var res = await fetch(url, { headers: { 'Authorization': 'Bearer ' + ai.apiKey } });
-    var raw = await res.text();
-    if (!res.ok) throw new Error('HTTP ' + res.status);
-    var v = parseBalance(JSON.parse(raw));
-    balanceText.textContent = v ? ('余额 ' + v) : '余额：没认出来';
-  }catch(e){
-    balanceText.textContent = '余额：查询失败';
-  }
-}
-document.getElementById('btnBalance').addEventListener('click', loadBalance);
-
-/* ==================================================================
-   8. 启动
-   ================================================================== */
+/* 启动 */
+albumLoad(function(){
+  importLegacyImages(function(){
+    if(!views.wxalbum.classList.contains('hidden')) renderAlbum();
+    if(legacyImgs.length && curChatId) renderWxChat();
+  });
+});
 goto('home');
 </script>
 </body>
