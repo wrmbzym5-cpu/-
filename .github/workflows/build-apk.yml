@@ -1,52 +1,62 @@
-name: Build APK
+name: 构建 APK
 
 on:
   workflow_dispatch:
+  push:
+    branches: [ main ]
+    paths-ignore:
+      - 'release.keystore'
+      - '.github/workflows/keystore.yml'
 
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - name: 拉取代码
+        uses: actions/checkout@v4
 
-      - uses: actions/setup-node@v4
+      - name: 安装 Node
+        uses: actions/setup-node@v4
         with:
           node-version: 20
 
-      - uses: actions/setup-java@v4
+      - name: 安装 Java 17
+        uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: 21
+          java-version: 17
 
-      - name: 安装 Capacitor
-        run: npm install --no-audit --no-fund @capacitor/core @capacitor/cli @capacitor/android
-
-      - name: 放入网页
+      - name: 准备网页文件
         run: |
           mkdir -p www
           cp index.html www/index.html
+          ls -la www
 
-      - name: 生成 Android 工程
+      - name: 安装并初始化 Capacitor
         run: |
-          npx cap add android
-          npx cap sync android
+          if [ ! -f package.json ]; then npm init -y; fi
+          npm install --no-audit --no-fund @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6
+          if [ ! -f capacitor.config.json ]; then
+            echo '{"appId":"com.mychat.app","appName":"帝王聊天初代","webDir":"www"}' > capacitor.config.json
+          fi
+          if [ ! -d android ]; then npx cap add android; fi
 
-      - name: 修正 SDK 版本和 Kotlin 冲突
+      - name: 同步网页到安卓工程
+        run: npx cap sync android
+
+      - name: 写死 SDK 版本和版本号
         run: |
-          cd android
-          sed -i -E 's/(compileSdk|compileSdkVersion)[[:space:]]+.*/\1 35/' app/build.gradle
-          sed -i -E 's/(minSdk|minSdkVersion)[[:space:]]+.*/\1 23/' app/build.gradle
-          sed -i -E 's/(targetSdk|targetSdkVersion)[[:space:]]+.*/\1 35/' app/build.gradle
-          cat >> app/build.gradle <<'EOF'
+          F=android/app/build.gradle
+          sed -i 's/compileSdkVersion .*/compileSdkVersion 35/' $F
+          sed -i 's/targetSdkVersion .*/targetSdkVersion 35/' $F
+          sed -i 's/minSdkVersion .*/minSdkVersion 23/' $F
+          sed -i "s/versionCode .*/versionCode ${{ github.run_number }}/" $F
+          sed -i "s/versionName .*/versionName \"1.0.${{ github.run_number }}\"/" $F
 
-          configurations.all {
-              resolutionStrategy {
-                  force 'org.jetbrains.kotlin:kotlin-stdlib:1.8.22'
-                  force 'org.jetbrains.kotlin:kotlin-stdlib-jdk7:1.8.22'
-                  force 'org.jetbrains.kotlin:kotlin-stdlib-jdk8:1.8.22'
-              }
-          }
-          EOF
+      - name: 强制 Kotlin 版本
+        run: |
+          sed -i 's/kotlin_version = .*/kotlin_version = "1.8.22"/' android/build.gradle || true
+          grep -q 'kotlin-stdlib' android/app/build.gradle || sed -i '/dependencies {/a\    implementation "org.jetbrains.kotlin:kotlin-stdlib:1.8.22"' android/app/build.gradle || true
 
       - name: 检查网页有没有进包
         run: |
@@ -57,13 +67,21 @@ jobs:
           echo "===== index.html 开头 ====="
           head -c 300 android/app/src/main/assets/public/index.html
 
+      - name: 用固定证书签名
+        run: |
+          mkdir -p ~/.android
+          keytool -importkeystore -noprompt \
+            -srckeystore release.keystore -srcstorepass 123456 -srcalias mychat -srckeypass 123456 \
+            -destkeystore ~/.android/debug.keystore -deststorepass android -destkeypass android -destalias androiddebugkey
+
       - name: 打包 APK
         working-directory: android
         run: |
           chmod +x gradlew
           ./gradlew assembleDebug --no-daemon
 
-      - uses: actions/upload-artifact@v4
+      - name: 上传安装包
+        uses: actions/upload-artifact@v4
         with:
           name: app-debug
           path: android/app/build/outputs/apk/debug/app-debug.apk
