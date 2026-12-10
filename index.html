@@ -242,7 +242,7 @@ window.onerror=function(msg,src,line,col,err){
   .mom-cmt b{ color:#7d3f57; font-weight:600; }
   .mom-cmt .reply-link{ font-size:11.5px; color:#b78ba3; margin-left:6px; }
   .mom-more{ font-size:12px; color:#b78ba3; padding:4px 0; }
-  .mom-btn{ margin-top:10px; }
+  .mom-acts{ display:flex; gap:8px; margin-top:10px; flex-wrap:wrap; }
   .mom-warn{ margin-top:8px; font-size:11.5px; color:#c08a6a; }
 
   .overlay{ position:fixed; inset:0; z-index:99; background:rgba(59,47,53,.38);
@@ -300,7 +300,7 @@ window.onerror=function(msg,src,line,col,err){
     <div class="grow" data-go="wxalbum"><span class="ri">🖼</span><span class="rt">我的相册</span><span class="rc">›</span></div>
     <div class="grow" data-go="hello"><span class="ri">💌</span><span class="rt">你好</span><span class="rc">›</span></div>
   </div>
-  <div class="build">build v7 · 2026-12-10</div>
+  <div class="build">build v8 · 2026-12-10</div>
 </div>
 
 <div class="view hidden" id="view-wx">
@@ -353,12 +353,12 @@ window.onerror=function(msg,src,line,col,err){
 
 <div class="view hidden" id="view-wxcontact">
   <div class="bar">
-    <button class="back" data-go="wx">← 返回</button>
+    <button class="back" id="wcBack">← 返回</button>
     <div class="title"><div class="t1" id="wcTitle">新联系人</div></div>
   </div>
   <div class="scroll">
     <div class="card">
-      <h2>基本信息</h2>
+      <h2>头像和名字</h2>
       <div style="display:flex;gap:12px;align-items:center;">
         <div class="av" id="wcAvatar" style="width:62px;height:62px;border-radius:18px;font-size:24px;">🙂</div>
         <div style="flex:1;display:flex;flex-direction:column;gap:8px;">
@@ -367,8 +367,11 @@ window.onerror=function(msg,src,line,col,err){
         </div>
       </div>
       <input id="wcName" placeholder="名字" />
+    </div>
+    <div class="card">
+      <h2>性格</h2>
       <input id="wcStyle" placeholder="说话风格，例如：高冷、话少、叫我老板" />
-      <textarea id="wcPersona" style="min-height:110px;" placeholder="人设：你是谁、什么样的人、和我的关系……"></textarea>
+      <textarea id="wcPersona" style="min-height:110px;" placeholder="人设：是谁、什么样的人、和我的关系……"></textarea>
       <button class="mini" id="wcRandom">🎲 随机生成一个人设</button>
     </div>
     <div class="card">
@@ -400,7 +403,11 @@ window.onerror=function(msg,src,line,col,err){
     </div>
 
     <button class="primary hidden" id="pfMsg" style="width:100%;">发消息</button>
-    <button class="ghost" id="pfMemBtn" style="width:100%;">🧠 她的记忆</button>
+
+    <div class="row-btns">
+      <button class="ghost" id="pfEdit" style="flex:1;">✏️ 改名字 / 换头像</button>
+    </div>
+    <button class="ghost" id="pfMemBtn" style="width:100%;">🧠 TA 的记忆</button>
 
     <div class="card" style="align-items:center;gap:6px;">
       <div style="font-size:12px;color:var(--dim);">💰 余额</div>
@@ -415,7 +422,7 @@ window.onerror=function(msg,src,line,col,err){
 
     <div class="card">
       <h2>备注名</h2>
-      <input id="pfRemark" placeholder="给她起个外号" />
+      <input id="pfRemark" placeholder="给 TA 起个外号" />
       <button class="primary" id="pfRemarkSave">保存备注</button>
     </div>
 
@@ -461,7 +468,7 @@ window.onerror=function(msg,src,line,col,err){
 <div class="view hidden" id="view-wxmemory">
   <div class="bar">
     <button class="back" id="mmBack">← 返回</button>
-    <div class="title"><div class="t1" id="mmTitle">她的记忆</div><div class="t2" id="mmCount"></div></div>
+    <div class="title"><div class="t1" id="mmTitle">记忆</div><div class="t2" id="mmCount"></div></div>
   </div>
   <div class="scroll">
     <div class="card">
@@ -477,7 +484,7 @@ window.onerror=function(msg,src,line,col,err){
     </div>
     <div class="card">
       <h2>新增一条</h2>
-      <textarea id="mmInput" style="min-height:80px;" placeholder="例如：她的猫叫豆豆，是只橘猫，去年冬天捡的"></textarea>
+      <textarea id="mmInput" style="min-height:80px;" placeholder="例如：TA 的猫叫豆豆，是只橘猫，去年冬天捡的"></textarea>
       <button class="primary" id="mmAdd">记住这条</button>
       <div class="hint" id="mmHint"></div>
     </div>
@@ -849,19 +856,44 @@ function fmtBytes(n){
 var cropOverlay=document.getElementById('cropOverlay'), cropView=document.getElementById('cropView'),
     cropImg=document.getElementById('cropImg'), cropZoom=document.getElementById('cropZoom');
 var cropState={base:1,zoom:1,ox:0,oy:0,w:0,h:0,img:null,cb:null};
+var cropReady=false;
 
 function openCropper(dataUrl, cb){
-  cropImg.onload=function(){
-    var vw=cropView.clientWidth, vh=cropView.clientHeight;
-    var base=Math.max(vw/cropImg.naturalWidth, vh/cropImg.naturalHeight);
-    cropState={base:base,zoom:1,ox:(vw-cropImg.naturalWidth*base)/2,
-      oy:(vh-cropImg.naturalHeight*base)/2,w:vw,h:vh,img:cropImg,cb:cb};
-    cropZoom.value=1; cropApply();
-    cropOverlay.classList.remove('hidden');
-  };
+  cropReady=false;
+  cropState={base:1,zoom:1,ox:0,oy:0,w:0,h:0,img:null,cb:cb};
+  cropImg.style.width='0px';
+  cropImg.style.height='0px';
+
+  /* 先显示弹窗，再量尺寸。顺序反了就会量到 0 —— 上一版的黑块就是这个原因 */
+  cropOverlay.classList.remove('hidden');
+
+  var tries=0;
+  function setup(){
+    var nw=cropImg.naturalWidth||0, nh=cropImg.naturalHeight||0;
+    var vw=cropView.clientWidth||0, vh=cropView.clientHeight||0;
+    if((!nw||!nh||!vw||!vh) && tries<60){
+      tries++;
+      setTimeout(setup, 50);
+      return;
+    }
+    if(!nw||!nh){ cropOverlay.classList.add('hidden'); toast('这张图读不出来'); return; }
+    if(!vw||!vh){ vw=300; vh=300; }
+    var base=Math.max(vw/nw, vh/nh);
+    cropState={base:base,zoom:1,
+      ox:(vw-nw*base)/2, oy:(vh-nh*base)/2,
+      w:vw, h:vh, img:cropImg, cb:cb};
+    cropZoom.value=1;
+    cropApply();
+    cropReady=true;
+  }
+
+  cropImg.onload=setup;
+  cropImg.onerror=function(){ cropOverlay.classList.add('hidden'); toast('这张图读不出来'); };
   cropImg.src=dataUrl;
+  setTimeout(setup, 100);
 }
 function cropApply(){
+  if(!cropState.img||!cropState.w) return;
   var d=cropState.base*cropState.zoom;
   var dw=cropState.img.naturalWidth*d, dh=cropState.img.naturalHeight*d;
   cropState.ox=Math.min(0, Math.max(cropState.w-dw, cropState.ox));
@@ -872,12 +904,13 @@ function cropApply(){
 var dragging=false,lx=0,ly=0;
 cropView.addEventListener('touchstart',function(e){ dragging=true; lx=e.touches[0].clientX; ly=e.touches[0].clientY; },{passive:true});
 cropView.addEventListener('touchmove',function(e){
-  if(!dragging) return;
+  if(!dragging||!cropReady) return;
   cropState.ox+=e.touches[0].clientX-lx; cropState.oy+=e.touches[0].clientY-ly;
   lx=e.touches[0].clientX; ly=e.touches[0].clientY; cropApply(); e.preventDefault();
 },{passive:false});
 cropView.addEventListener('touchend',function(){ dragging=false; });
 cropZoom.addEventListener('input',function(){
+  if(!cropReady) return;
   var old=cropState.base*cropState.zoom; cropState.zoom=parseFloat(cropZoom.value);
   var neu=cropState.base*cropState.zoom;
   cropState.ox=cropState.w/2-(cropState.w/2-cropState.ox)*(neu/old);
@@ -886,6 +919,7 @@ cropZoom.addEventListener('input',function(){
 });
 document.getElementById('cropCancel').addEventListener('click',function(){ cropOverlay.classList.add('hidden'); });
 document.getElementById('cropOk').addEventListener('click',function(){
+  if(!cropReady||!cropState.img||!cropState.w){ toast('图片还没准备好，稍等一下'); return; }
   var d=cropState.base*cropState.zoom;
   var sx=-cropState.ox/d, sy=-cropState.oy/d, sw=cropState.w/d;
   var cv=document.createElement('canvas'); cv.width=220; cv.height=220;
@@ -935,7 +969,6 @@ if(!Array.isArray(WX.contacts)) WX.contacts=[];
 if(!Array.isArray(WX.chats)) WX.chats=[];
 if(!Array.isArray(WX.moments)) WX.moments=[];
 
-/* 迁移：修正旧图片消息（曾经把 base64 当成了文字） */
 var needSave=false;
 WX.chats.forEach(function(ch){
   if(!ch || typeof ch!=='object') return;
@@ -1376,7 +1409,7 @@ for(var t=0;t<tabEls.length;t++){
 function setTab(name){
   wxTab=name;
   for(var q=0;q<tabEls.length;q++) tabEls[q].classList.toggle('on', tabEls[q].getAttribute('data-tab')===name);
-  renderWx();
+  goto('wx');   /* 关键：必须真的切回薇信页，否则会卡在资料页/编辑页 */
 }
 function renderWx(){
   [wxPanelMsg,wxPanelContacts,wxPanelDiscover,wxPanelMe].forEach(function(p){ p.classList.add('hidden'); });
@@ -1505,7 +1538,7 @@ function renderWxContacts(){
     p.textContent=(ai?(ai.name||'AI'):'未绑定AI')+' · '+(c.model||(ai?ai.model:'—'));
     mid.appendChild(n); mid.appendChild(p);
     var ed=document.createElement('button'); ed.className='mini'; ed.textContent='编辑';
-    ed.addEventListener('click', function(e){ e.stopPropagation(); openContactEditor(c.id); });
+    ed.addEventListener('click', function(e){ e.stopPropagation(); openContactEditor(c.id, 'contacts'); });
     row.appendChild(mid); row.appendChild(ed);
     row.addEventListener('click', function(){ openProfile(c.id, 'wx'); });
     wxPanelContacts.appendChild(row);
@@ -1589,19 +1622,19 @@ function openWxChat(id){
   goto('wxchat');
 }
 document.getElementById('wxChatBack').addEventListener('click', function(){
-  setTab('msg'); goto('wx');
+  setTab('msg');
 });
 wxChatModel.addEventListener('click', function(){
   var ch=wxChatById(curChatId); if(!ch) return;
   if(ch.type==='group'){ openGroupInfo(ch.id); return; }
   var c=wxc(ch.contactId); if(!c) return;
   sheetOpen(cName(c), [
-    { label:'🧠 她的记忆（'+((c.memory||[]).length)+' 条）', fn:function(){
+    { label:'🧠 TA 的记忆（'+((c.memory||[]).length)+' 条）', fn:function(){
         sheetClose();
         memTarget={kind:'contact', id:c.id, from:'wxchat'};
         goto('wxmemory');
       }},
-    { label:'👤 查看资料 / 背景', fn:function(){ sheetClose(); openProfile(c.id,'wxchat'); }},
+    { label:'👤 查看资料 / 改名字头像', fn:function(){ sheetClose(); openProfile(c.id,'wxchat'); }},
     { label:'💭 让 TA 先说话', fn:function(){
         sheetClose();
         document.getElementById('speakBtn').click();
@@ -1643,7 +1676,7 @@ function attachImage(rec){
         if(!rec.desc){
           showModal({
             title:'这张图还没写描述',
-            text:'补一句它就能"看懂"，比如"一只圣诞帽白发的女孩"。',
+            text:'补一句它就能"看懂"，比如"一只戴着圣诞帽的白发女孩"。',
             multi:'', okText:'补上',
             onOk:function(v){
               rec.desc=(v||'').trim();
@@ -1715,7 +1748,7 @@ function renderMemory(){
   var who='';
   if(memTarget&&memTarget.kind==='contact'){ var c=wxc(memTarget.id); who=c?cName(c):''; }
   else if(memTarget){ var g=wxChatById(memTarget.id); who=g?(g.title||'群聊'):''; }
-  document.getElementById('mmTitle').textContent = (memTarget&&memTarget.kind==='group')?'群记忆':'她的记忆';
+  document.getElementById('mmTitle').textContent = (memTarget&&memTarget.kind==='group')?'群记忆':'记忆';
   document.getElementById('mmCount').textContent=who+' · '+arr.length+' 条 · 约 '+memTotalChars()+' 字';
   document.getElementById('mmHint').textContent=
     memTotalChars()>600 ? '⚠️ 记忆已经比较长了，每轮都会多花钱，建议精简。' : '建议总字数控制在 600 字以内。';
@@ -1760,14 +1793,10 @@ document.getElementById('mmAdd').addEventListener('click', function(){
 });
 document.getElementById('mmBack').addEventListener('click', function(){
   if(!memTarget){ goto('wx'); return; }
-  if(memTarget.kind==='contact'){
-    if(memTarget.from==='wxchat') goto('wxchat');
-    else if(memTarget.from==='wxgroupinfo') goto('wxgroupinfo');
-    else openProfile(memTarget.id, memTarget.from||'wx');
-  }else{
-    if(memTarget.from==='wxchat') goto('wxchat');
-    else openGroupInfo(memTarget.id);
-  }
+  if(memTarget.from==='wxchat'){ goto('wxchat'); return; }
+  if(memTarget.from==='wxgroupinfo'){ goto('wxgroupinfo'); return; }
+  if(memTarget.kind==='contact'){ openProfile(memTarget.id, memTarget.from||'wx'); return; }
+  openGroupInfo(memTarget.id);
 });
 
 var memBar=document.getElementById('memBar');
@@ -1842,7 +1871,7 @@ function openProfile(cid, from){
     ? (chat.messages.length+' 条消息 · 最后 '+timeText(chat.updatedAt))
     : '还没有聊过';
 
-  document.getElementById('pfMemBtn').textContent='🧠 她的记忆（'+((c.memory||[]).length)+' 条）';
+  document.getElementById('pfMemBtn').textContent='🧠 TA 的记忆（'+((c.memory||[]).length)+' 条）';
 
   document.getElementById('pfMsg').classList.toggle('hidden', pfFrom!=='wx');
   document.getElementById('pfBack').textContent = pfFrom==='wxchat'?'← 返回聊天':'← 返回';
@@ -1854,6 +1883,9 @@ document.getElementById('pfBack').addEventListener('click', function(){
   else { setTab('contacts'); }
 });
 document.getElementById('pfMsg').addEventListener('click', function(){ openWxChatWith(pfContactId); });
+document.getElementById('pfEdit').addEventListener('click', function(){
+  openContactEditor(pfContactId, 'profile');
+});
 document.getElementById('pfRefresh').addEventListener('click', function(){
   var c=wxc(pfContactId); var ai=c?aiById(c.aiId):null;
   document.getElementById('pfBalance').textContent='…';
@@ -2409,11 +2441,12 @@ var RP_REL=['和我是大学同学','是我高中就认识的朋友','住在我�
 var RP_STYLE=['说话短，常用句号','爱用省略号，慢半拍','语气轻松，常开玩笑','叫我昵称','爱反问','很少用表情'];
 function randomPersona(){ return '你是'+pick(RP_IDENT)+'，'+pick(RP_TRAIT)+'。'+pick(RP_REL)+'。'; }
 
-var wcEditingId=null, wcAvatarData='', wcModelValue='';
+var wcEditingId=null, wcAvatarData='', wcModelValue='', wcFrom='wx';
 var wcAvatarEl=document.getElementById('wcAvatar');
 
-function openContactEditor(id){
+function openContactEditor(id, from){
   wcEditingId=id;
+  wcFrom=from||'wx';
   var c=id?wxc(id):null;
   document.getElementById('wcTitle').textContent=c?'编辑联系人':'新联系人';
   document.getElementById('wcName').value=c?(c.name||''):'';
@@ -2454,6 +2487,10 @@ function openContactEditor(id){
   }
   goto('wxcontact');
 }
+document.getElementById('wcBack').addEventListener('click', function(){
+  if(wcFrom==='profile'&&wcEditingId){ openProfile(wcEditingId, pfFrom); return; }
+  setTab('contacts');
+});
 document.getElementById('wcRandom').addEventListener('click', function(){
   document.getElementById('wcPersona').value=randomPersona();
   document.getElementById('wcStyle').value=pick(RP_STYLE);
@@ -2491,13 +2528,17 @@ document.getElementById('wcSave').addEventListener('click', function(){
     aiId:document.getElementById('wcAi').value,
     model:wcModelValue, loreIds:loreIds
   };
+  var backToProfile=null;
   if(wcEditingId){
     var c=wxc(wcEditingId);
     if(c){ for(var k in data) c[k]=data[k]; }
+    if(wcFrom==='profile') backToProfile=wcEditingId;
   }else{
     data.id='wc_'+Date.now(); data.remark=''; data.memory=[]; WX.contacts.push(data);
   }
-  saveWX(); setTab('contacts'); toast('已保存');
+  saveWX();
+  if(backToProfile){ openProfile(backToProfile, pfFrom); toast('已保存'); }
+  else { setTab('contacts'); toast('已保存'); }
 });
 document.getElementById('wcDelete').addEventListener('click', function(){
   if(!wcEditingId){ goto('wx'); return; }
@@ -2521,6 +2562,10 @@ document.getElementById('wcDelete').addEventListener('click', function(){
 /* ============ 朋友圈 ============ */
 var momList=document.getElementById('momList'), momInput=document.getElementById('momInput');
 var momBusy=false, momPendingImg=null, momExpanded={};
+
+function cmWho(cm){
+  return cm.cid==='me' ? (WX.me.name||'我') : cName(wxc(cm.cid));
+}
 
 document.getElementById('momPickImg').addEventListener('click', function(){
   pickFromAlbum(function(rec){
@@ -2640,7 +2685,6 @@ function renderMoments(){
       }
 
       showAll.forEach(function(cm){
-        var c=wxc(cm.cid);
         var row=document.createElement('div'); row.className='mom-cmt';
         if(cm.cid==='me'){
           var b0=document.createElement('b'); b0.textContent=WX.me.name||'我';
@@ -2652,7 +2696,7 @@ function renderMoments(){
           }
           row.appendChild(document.createTextNode('：'+cm.text));
         }else{
-          var b=document.createElement('b'); b.textContent=(c&&cName(c))||'某人';
+          var b=document.createElement('b'); b.textContent=cmWho(cm)||'某人';
           row.appendChild(b);
           if(cm.toCid){
             row.appendChild(document.createTextNode(' 回复 '));
@@ -2668,7 +2712,7 @@ function renderMoments(){
 
         bindLongPress(row, function(){
           sheetOpen('评论', [
-            { label:'回复', fn:function(){ sheetClose(); replyToComment(m, cm); }},
+            { label:'回复这条', fn:function(){ sheetClose(); replyToComment(m, cm); }},
             { label:'删除这条评论', cls:'danger', fn:function(){
                 sheetClose();
                 m.comments=m.comments.filter(function(x){return x.id!==cm.id;});
@@ -2687,11 +2731,57 @@ function renderMoments(){
       }
     }
 
-    var btn=document.createElement('button'); btn.className='mini mom-btn';
-    btn.textContent=m.done?'叫其他人来看看':'让 TA 们看看';
-    btn.addEventListener('click', function(){ reactMoment(m, btn); });
-    box.appendChild(btn);
+    /* 操作区 */
+    var acts=document.createElement('div'); acts.className='mom-acts';
+
+    var cbtn=document.createElement('button'); cbtn.className='mini'; cbtn.textContent='💬 评论';
+    cbtn.addEventListener('click', function(){ openCommentSheet(m); });
+    acts.appendChild(cbtn);
+
+    var vbtn=document.createElement('button'); vbtn.className='mini';
+    vbtn.textContent=m.done?'👀 叫其他人来看看':'👀 让 TA 们看看';
+    vbtn.addEventListener('click', function(){ reactMoment(m, vbtn); });
+    acts.appendChild(vbtn);
+
+    box.appendChild(acts);
     momList.appendChild(box);
+  });
+}
+
+/* 评论：自己发一条；可以 @ 某个人，被 @ 的人会回 */
+function openCommentSheet(m){
+  var opts=[];
+  opts.push({ label:'✏️ 直接评论（没人会回）', fn:function(){ sheetClose(); askCommentText(m, null); }});
+  if(WX.contacts.length){
+    WX.contacts.forEach(function(c){
+      opts.push({ label:'@ '+cName(c)+'（TA 会回你）', fn:function(){
+        sheetClose(); askCommentText(m, c);
+      }});
+    });
+  }else{
+    opts.push({ label:'（先在通讯录加人才能 @）', fn:function(){} });
+  }
+  sheetOpen('评论这条朋友圈', opts);
+}
+function askCommentText(m, target){
+  showModal({
+    title: target ? ('@ '+cName(target)) : '直接评论',
+    text: target ? '写下你想 @ 说的话。只有 TA 会回你。' : '写下评论。没人会回。\n想让人回就退出去选「@ 某人」。',
+    single:'', okText:'发送',
+    onOk:function(v,s){
+      var text=(s||'').trim(); if(!text) return;
+      var who=target;
+      if(!who){
+        for(var i=0;i<WX.contacts.length;i++){
+          var nm=cName(WX.contacts[i]);
+          if(nm && text.indexOf('@'+nm)>=0){ who=WX.contacts[i]; break; }
+        }
+      }
+      m.comments.push({id:'c_'+Date.now(), cid:'me', text:text, ts:Date.now(), toCid: who?who.id:null});
+      saveWX(); renderMoments();
+      if(who) askAtReply(m, who, text);
+      else toast('已评论');
+    }
   });
 }
 
@@ -2708,6 +2798,32 @@ function replyToComment(m, cm){
   });
 }
 
+async function askAtReply(m, c, myText){
+  var ai=aiById(c.aiId)||aiById(CUR_AI)||AIS[0];
+  if(!ai){ toast('TA 还没绑定 AI'); return; }
+
+  var sys='你是「'+cName(c)+'」，在朋友圈看到「'+(WX.me.name||'我')+'」@ 了你。';
+  if(c.persona) sys+='\n'+c.persona;
+  if(c.style) sys+='\n说话风格：'+c.style;
+  var mb=memoryBlock(c); if(mb) sys+='\n'+mb;
+  sys+='\n规则：像真人回朋友圈，1~2 句，简短口语，不用括号动作，不要复述内容。';
+
+  var usr='朋友圈内容：「'+(m.text||'')+'」'+
+    (m.img&&m.img.visible?('\n配图：'+(m.img.desc||'一张图')):'')+
+    (m.comments.length?('\n\n评论区：\n'+m.comments.slice(-8).map(function(x){ return cmWho(x)+'：'+x.text; }).join('\n')):'')+
+    '\n\n对方 @ 你说：「'+myText+'」\n请回一句。';
+
+  try{
+    var r=await streamOnce(ai, c.model||ai.model,
+      [{role:'system',content:sys},{role:'user',content:usr}], null);
+    var t=(r.content||'').trim();
+    if(t){
+      m.comments.push({id:'c_'+Date.now()+'_at', cid:c.id, text:t, ts:Date.now(), toCid:'me'});
+      saveWX(); renderMoments();
+    }
+  }catch(e){ toast('回复失败：'+e.message); }
+}
+
 async function askCommentReply(m, cm, myText){
   var c=wxc(cm.cid); if(!c) return;
   var ai=aiById(c.aiId)||aiById(CUR_AI)||AIS[0];
@@ -2719,10 +2835,7 @@ async function askCommentReply(m, cm, myText){
   var mb=memoryBlock(c); if(mb) sys+='\n'+mb;
   sys+='\n规则：像真人发微信，1~2 句，简短口语，不用括号动作，不要复述朋友圈内容。';
 
-  var recent=m.comments.slice(-8).map(function(x){
-    var n=x.cid==='me'?(WX.me.name||'我'):cName(wxc(x.cid));
-    return n+'：'+x.text;
-  }).join('\n');
+  var recent=m.comments.slice(-8).map(function(x){ return cmWho(x)+'：'+x.text; }).join('\n');
 
   var usr='朋友圈内容：「'+(m.text||'')+'」'+
     (m.img&&m.img.visible?('\n配图：'+(m.img.desc||'一张图')):'')+
@@ -2759,10 +2872,7 @@ async function reactMoment(m, btn){
   if(m.text) sys+='\n朋友圈文字：「'+m.text+'」\n';
   if(m.img&&m.img.visible) sys+='朋友圈配图：'+(m.img.desc||'一张图')+'\n';
   if(m.comments.length){
-    var recent=m.comments.slice(-15).map(function(x){
-      var n=x.cid==='me'?(WX.me.name||'我'):cName(wxc(x.cid));
-      return n+'：'+x.text;
-    }).join('\n');
+    var recent=m.comments.slice(-15).map(function(x){ return cmWho(x)+'：'+x.text; }).join('\n');
     sys+='\n评论区已有的对话：\n'+recent+'\n';
   }
   sys+='\n规则：像真人。喜欢的点赞；想说话的写一句短评（20 字内）；也可以什么都不说。\n';
