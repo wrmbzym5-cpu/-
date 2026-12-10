@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+<title>专属聊天</title>
+<style>
+  *{ box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html,body{ height:100%; margin:0; }
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Noto Sans SC",sans-serif;
+    background:#141020; color:#efeaf7; overflow:hidden;
+  }
+  .hidden{ display:none !important; }
+  .view{ display:flex; flex-direction:column; height:100vh; height:100dvh; }
+
+  select,input,textarea{
+    font-family:inherit; color:#efeaf7;
+    background:rgba(255,255,255,.08);
+    border:1px solid rgba(255,255,255,.12); border-radius:10px; outline:none;
+  }
+  .mini{
+    font-family:inherit; font-size:12px; padding:6px 10px; border-radius:8px;
+    color:#cfc6e6; background:rgba(255,255,255,.08);
+    border:1px solid rgba(255,255,255,.12); white-space:nowrap;
+  }
+  .mini:active{ background:rgba(255,255,255,.18); }
+
+  /* ===== 首页 ===== */
+  #view-home{ padding:calc(24px + env(safe-area-inset-top)) 20px 24px; gap:12px; }
+  #view-home h1{ font-size:20px; margin:0 0 6px; }
+  .btn-big{
+    width:100%; padding:18px; font-size:17px; font-family:inherit; text-align:left;
+    color:#efeaf7; background:rgba(255,255,255,.07);
+    border:1px solid rgba(255,255,255,.12); border-radius:14px;
+  }
+  .btn-big:active{ background:rgba(255,255,255,.16); }
+
+  /* ===== 页头 ===== */
+  .bar{
+    flex:none; display:flex; align-items:center; gap:8px;
+    padding:calc(10px + env(safe-area-inset-top)) 12px 10px;
+    border-bottom:1px solid rgba(255,255,255,.10);
+    background:rgba(255,255,255,.04);
+  }
+  .back{
+    flex:none; padding:8px 12px; font-size:15px; font-family:inherit; color:#efeaf7;
+    background:rgba(255,255,255,.08); border:1px solid rgba(255,255,255,.12); border-radius:10px;
+  }
+  .bar .title{ flex:1; min-width:0; display:flex; flex-direction:column; gap:2px; }
+  .bar .t1{ font-size:16px; font-weight:600; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .bar .t2{ font-size:11px; color:#a79bc6; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+
+  /* ===== 余额 / 用量 ===== */
+  .meta{
+    flex:none; display:flex; align-items:center; gap:8px;
+    padding:8px 12px; font-size:12px; color:#a79bc6;
+    border-bottom:1px solid rgba(255,255,255,.06);
+  }
+  .meta .grow{ flex:1; }
+
+  /* ===== 聊天 ===== */
+  #view-chat{ position:relative; }
+  .chat-list{
+    flex:1; min-height:0; overflow-y:auto; -webkit-overflow-scrolling:touch;
+    padding:14px; display:flex; flex-direction:column; gap:8px;
+  }
+  .tip{ color:#8d83a8; font-size:13px; text-align:center; margin:auto 0; }
+  .msg{
+    max-width:82%; padding:10px 14px; border-radius:14px; font-size:15px; line-height:1.6;
+    white-space:pre-wrap; word-break:break-word;
+  }
+  .msg.ai{ align-self:flex-start; background:rgba(255,255,255,.09); }
+  .msg.me{ align-self:flex-end; background:#6d4ef0; }
+  .msg.err{
+    align-self:flex-start; font-size:13px; color:#ffb3b3;
+    background:rgba(255,80,80,.15); border:1px solid rgba(255,80,80,.4);
+  }
+  .usage{ align-self:flex-start; font-size:11px; color:#8d83a8; margin:-2px 0 0 4px; }
+
+  .acts{ display:flex; gap:12px; margin:-2px 0 2px 4px; }
+  .acts.right{ align-self:flex-end; margin:-2px 4px 2px 0; }
+  .act{
+    font-family:inherit; font-size:11px; padding:2px 4px;
+    color:#8d83a8; background:none; border:0;
+  }
+  .act:active{ color:#d6cff0; }
+
+  .composer{
+    flex:none; display:flex; gap:8px; align-items:flex-end;
+    padding:10px 12px calc(10px + env(safe-area-inset-bottom));
+    border-top:1px solid rgba(255,255,255,.10); background:rgba(255,255,255,.04);
+  }
+  #msgInput{ flex:1; min-height:42px; max-height:110px; padding:11px 12px; font-size:15px; resize:none; }
+  #sendBtn{
+    flex:none; height:42px; padding:0 18px; font-size:15px; font-family:inherit;
+    color:#fff; background:#6d4ef0; border:0; border-radius:12px;
+  }
+  #sendBtn:disabled{ opacity:.4; }
+
+  /* ===== 角色选择面板 ===== */
+  .sheet{
+    position:absolute; left:0; right:0; bottom:0; z-index:20;
+    background:#1d1730; border-top:1px solid rgba(255,255,255,.14);
+    border-radius:16px 16px 0 0;
+    padding:14px 14px calc(14px + env(safe-area-inset-bottom)) 14px;
+    display:flex; flex-direction:column; gap:8px;
+    max-height:65%; overflow-y:auto;
+    box-shadow:0 -10px 40px rgba(0,0,0,.55);
+  }
+  .sheet .sh-title{ font-size:12px; color:#a79bc6; margin-bottom:2px; }
+  .sheet button{
+    font-family:inherit; font-size:15px; text-align:left; padding:12px 14px;
+    color:#efeaf7; background:rgba(255,255,255,.07);
+    border:1px solid rgba(255,255,255,.10); border-radius:12px;
+  }
+  .sheet button.on{ border-color:#8b5cf6; box-shadow:0 0 0 1px rgba(139,92,246,.6); }
+
+  /* ===== 通用滚动区 / 卡片 ===== */
+  .scroll{
+    flex:1; min-height:0; overflow-y:auto;
+    padding:14px; display:flex; flex-direction:column; gap:12px;
+  }
+  .item{
+    display:flex; align-items:center; gap:8px; p
